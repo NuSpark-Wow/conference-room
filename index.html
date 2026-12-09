@@ -66,6 +66,9 @@ h3{font-family:"Roboto Slab",Georgia,serif;color:var(--navy);font-size:21px;marg
 .cat small{color:var(--muted);font-size:13px}
 
 /* choice */
+.steps{margin:14px 0 6px}.step{display:flex;gap:10px;align-items:flex-start}.step>span{flex:none;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#2b1e05;font-weight:700;display:flex;align-items:center;justify-content:center}.step b{font-family:"Roboto Slab",Georgia,serif;color:var(--navy);font-size:18px}.opt{color:var(--muted);font-size:14px}
+.card.findcard{border:2px solid var(--gold);margin:0 0 6px}
+.choice span b{display:inline;font-family:inherit;font-size:inherit;margin:0;color:var(--navy)}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
 .choice button{background:#fff;border:2px solid var(--line);border-radius:18px;padding:22px;text-align:left;color:var(--ink)}
 .choice button:hover{border-color:var(--gold)}
@@ -262,7 +265,7 @@ const BANNER=[
 ];
 
 /* ---------- STATE ---------- */
-const S={view:'home',dept:null,cat:null,learn:null,news:null,seats:[],history:[],situation:'',queue:[],paused:false,minutes:null,ctrl:null,revealT:null};
+const S={product:'',pstatus:'',prod:null,view:'home',dept:null,cat:null,learn:null,news:null,seats:[],history:[],situation:'',queue:[],paused:false,minutes:null,ctrl:null,revealT:null};
 
 /* ---------- API ---------- */
 async function api(body){
@@ -333,44 +336,75 @@ function crumbs(parts){return `<p class="crumbs">${parts.map(p=>p.go?`<button ty
 function deptOf(id){return DEPTS.find(d=>d.id===id)}
 
 function goHome(){stopAll();S.view='home';S.dept=null;S.cat=null;
- setView(`<h2>Pick a department</h2><p class="lead">Walk into any department to learn its software in plain English, or hold a meeting where the department head, the CFO and IT size it up with you.</p>
+ setView(`<h2>Search for software, or pick a department</h2><p class="lead">Walk into any department to learn its software in plain English, or hold a meeting where the department head, the CFO and IT size it up with you.</p>
+ <div class="card findcard">${textBox({id:'find',label:'Know the software name? Search here',example:'Example: QuickBooks, Slack, Gusto, Salesforce, or a type like fleet tracking',buttonText:'Search'})}<div id="findOut"></div></div>
+ <p class="note" style="margin:4px 0 10px">Or walk into a department:</p>
  <div class="doors">${DEPTS.map(d=>`<button type="button" class="door" data-dept="${d.id}"><i class="ti ${d.icon}" aria-hidden="true"></i><b>${esc(d.name)}</b><small>${esc(d.blurb)}</small></button>`).join('')}</div>`);
  document.querySelectorAll('[data-dept]').forEach(b=>b.onclick=()=>openDept(b.dataset.dept));
+ SUBMITS.find=runFind;
+}
+function goMatch(m,product){S.dept=m.dept;S.cat=m.cat;S.product=product||'';S.pstatus='';S.prod=null;S.learn=null;S.news=null;openCat(m.cat)}
+async function runFind(q){const o=$('findOut');o.innerHTML=waitBox('Finding where '+q+' fits…');
+ const j=await api({mode:'find',q:q.slice(0,80),depts:DEPTS.map(d=>({id:d.id,name:d.name,cats:d.cats}))}).catch(e=>({error:e.name==='AbortError'?null:'Something went wrong. Please try again.'}));
+ const b=$('findOut');if(!b||!j||j.error===null)return;
+ if(j.error){b.innerHTML=`<p class="err">${esc(j.error)}</p>`;return}
+ if(j.type==='unknown'||!j.matches||!j.matches.length){b.innerHTML=`<p class="err">${esc(j.message||'No match found.')}</p><p class="note">Try checking the spelling, or pick a department below.</p>`;return}
+ if(j.matches.length===1){goMatch(j.matches[0],j.product);return}
+ b.innerHTML=`<p style="margin:10px 0 6px"><b>${esc(j.product||q)}</b> fits in more than one place. Pick the one you want:</p><div class="cats">${j.matches.map((m,i)=>`<button type="button" class="cat" data-m="${i}"><b>${esc(m.cat)}</b><small>${esc(deptOf(m.dept).name)}${m.why?' · '+esc(m.why):''}</small></button>`).join('')}</div>`;
+ b.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>goMatch(j.matches[+x.dataset.m],j.product));
 }
 function openDept(id){stopAll();const d=deptOf(id);S.view='dept';S.dept=id;S.cat=null;
  setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name}])}
  <h2><i class="ti ${d.icon}" style="color:var(--gold)" aria-hidden="true"></i> ${esc(d.name)}</h2>
  <p class="lead">Pick a type of software. Then choose <b>Just Learn</b> or <b>Hold a Meeting</b>.</p>
  <div class="cats">${d.cats.map(c=>`<button type="button" class="cat" data-cat="${esc(c)}"><b>${esc(c)}</b><small>Learn or meet →</small></button>`).join('')}</div>
- <div class="card">${textBox({id:'ownCat',label:'Type any software category',example:'Example: fleet tracking, construction estimating, church management, dental practice software',buttonText:'Go'})}</div>`);
+ <div class="card">${textBox({id:'ownCat',label:"Don't see your type of software? Type it here",example:'Example: fleet tracking, construction estimating, church management, dental practice software',buttonText:'Go'})}</div>`);
  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>openCat(b.dataset.cat));
  SUBMITS.ownCat=v=>openCat(v.slice(0,80));
  toTop();
 }
-function openCat(cat){stopAll();const d=deptOf(S.dept);S.view='cat';S.cat=cat;S.learn=null;S.news=null;
+function openCat(cat){stopAll();const d=deptOf(S.dept);if(cat!==S.cat){S.product='';S.pstatus='';S.prod=null}S.view='cat';S.cat=cat;S.learn=null;S.news=null;
+ const stats=['Considering it','Using it now','Comparing it to what we have'];
  setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:cat}])}
- <h2>${esc(cat)}</h2><p class="lead">How would you like to dig in?</p>
+ <h2>${esc(cat)}</h2>
+ <div class="steps"><div class="step"><span>1</span><div><b>Have a specific software in mind?</b> <span class="opt">(optional)</span><div class="note" style="margin-top:2px">Name it and the team sizes up that exact product. Leave it blank to learn about ${esc(cat)} software in general.</div></div></div></div>
+ <div class="card">${textBox({id:'prod',label:'Software name',example:'Example: QuickBooks Online, Gusto, Salesforce, Zoom, Slack'})}
+  <div id="statWrap" class="hidden"><span class="lbl">Where are you with it?</span><div class="extras" id="pStat">${stats.map(t=>`<label><input type="radio" name="pstat" value="${esc(t)}">${esc(t)}</label>`).join('')}<label><input type="radio" name="pstat" value="__other">Other</label></div>
+  <div id="statOther" class="hidden">${textBox({id:'pOther',label:'Tell us where you are with it',example:'Example: our contract renews in March, or my boss wants us to switch'})}</div></div></div>
+ <div class="steps"><div class="step"><span>2</span><div><b>How would you like to dig in?</b></div></div></div>
  <div class="choice">
-  <button type="button" id="goLearn"><i class="ti ti-book" aria-hidden="true"></i><b>Just Learn</b>What it is, how it works, why it makes a business more efficient, the whiteboard of key features, pluses and minuses, AI's role, what's new in the last 4 months, red flags, vendor questions and costs.</button>
-  <button type="button" id="goMeet"><i class="ti ti-presentation" aria-hidden="true"></i><b>Hold a Meeting</b>Sit down with the ${esc(d.head)}, the CFO and ${esc(d.tech||'the IT Lead')}. Give them personalities, run the meeting, and leave with Meeting Minutes.</button>
+  <button type="button" id="goLearn"><i class="ti ti-book" aria-hidden="true"></i><b>Just Learn</b><span id="learnDesc"></span></button>
+  <button type="button" id="goMeet"><i class="ti ti-presentation" aria-hidden="true"></i><b>Hold a Meeting</b><span id="meetDesc"></span></button>
  </div>`);
- $('goLearn').onclick=openLearn;$('goMeet').onclick=openSetup;toTop();
+ const descs=()=>{const p=$('prod').value.trim();
+  $('learnDesc').innerHTML=p?`See how <b>${esc(p)}</b> handles the key features of ${esc(cat)} software, its pluses and minuses, what to verify, questions to ask the vendor, plus the full ${esc(cat)} briefing and the latest news.`:`What it is, how it works, why it makes a business more efficient, the whiteboard of key features, pluses and minuses, AI's role, what's new in the last 4 months, red flags, vendor questions and costs.`;
+  $('meetDesc').innerHTML=p?`Sit down with the ${esc(d.head)}, the CFO and ${esc(d.tech||'the IT Lead')} to talk through <b>${esc(p)}</b> for your company, and leave with Meeting Minutes.`:`Sit down with the ${esc(d.head)}, the CFO and ${esc(d.tech||'the IT Lead')}. Give them personalities, run the meeting, and leave with Meeting Minutes.`;
+  $('statWrap').classList.toggle('hidden',!p)};
+ if(S.product){$('prod').value=S.product;const r=[...document.querySelectorAll('[name=pstat]')].find(x=>x.value===S.pstatus);if(r)r.checked=true;else if(S.pstatus){document.querySelector('[name=pstat][value=__other]').checked=true;$('statOther').classList.remove('hidden');$('pOther').value=S.pstatus}}
+ descs();
+ const watch=()=>{descs()};$('prod').addEventListener('input',watch);
+ clearInterval(window._pi);window._pi=setInterval(()=>{const el=$('prod');if(!el){clearInterval(window._pi);return}if(el.value.trim()!==(el.dataset.v||'')){el.dataset.v=el.value.trim();descs()}},700);
+ document.querySelectorAll('[name=pstat]').forEach(r=>r.onchange=()=>$('statOther').classList.toggle('hidden',r.value!=='__other'||!r.checked));
+ const readProd=()=>{stopMic();const p=$('prod').value.trim().slice(0,80);const r=document.querySelector('[name=pstat]:checked');let st=r?r.value:'';if(st==='__other')st=$('pOther').value.trim().slice(0,120);
+  if(p!==S.product||st!==S.pstatus)S.prod=null;S.product=p;S.pstatus=p?st:''};
+ $('goLearn').onclick=()=>{readProd();openLearn()};$('goMeet').onclick=()=>{readProd();openSetup()};toTop();
 }
+function catTitle(){return S.product?`${S.cat} · ${S.product}`:S.cat}
 
 /* ---------- JUST LEARN ---------- */
 async function openLearn(){stopAll();const d=deptOf(S.dept);S.view='learn';
- setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:S.cat,go:`openCat(${JSON.stringify(S.cat).replace(/"/g,'&quot;')})`},{t:'Just Learn'}])}<div id="learnBody">${waitBox('Preparing the briefing on '+S.cat+'…')}</div>`);toTop();
+ setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:S.cat,go:`openCat(${JSON.stringify(S.cat).replace(/"/g,'&quot;')})`},{t:S.product?'Sizing up '+S.product:'Just Learn'}])}<div id="learnBody">${waitBox(S.product?'Sizing up '+S.product+' and preparing the '+S.cat+' briefing…':'Preparing the briefing on '+S.cat+'…')}</div>`);toTop();
  const j=S.learn||await api({mode:'learn',dept:d.name,cat:S.cat}).catch(e=>({error:e.name==='AbortError'?null:'Something went wrong. Please press Try again.'}));
  if(S.view!=='learn')return;
  if(!j||(!j.error&&!j.name)){if(j&&j.error===null)return}
  if(j.error){$('learnBody').innerHTML=errBox(j.error,'openLearn()');return}
- S.learn=j;renderLearn();loadNews('newsBox');
+ S.learn=j;renderLearn();loadNews('newsBox');if(S.product)loadProduct('prodBox');
 }
 function wbTable(rows,title){return `<div class="wb"><div class="wbt">${esc(title)}</div><table><thead><tr><th>Key feature</th><th>What it does</th><th>Why it matters</th><th>Things to consider</th></tr></thead><tbody>${(rows||[]).map(r=>`<tr class="${r.watch?'watch':''}"><td><span>${esc(r.feature)}</span>${r.watch?'<span class="watchnote">↑ watch this one</span>':''}</td><td>${esc(r.does)}</td><td>${esc(r.matters)}</td><td>${esc(r.consider)}</td></tr>`).join('')}</tbody></table></div>`}
 function tChart(p,m){return `<div class="wb"><div class="wbt">Pluses &amp; minuses</div><div class="tchart"><div><div class="th" style="color:var(--green)">+ Pluses</div><ul>${(p||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><div class="th" style="color:var(--red)">– Minuses</div><ul>${(m||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div><div class="wbnote">No scores or rankings, just the points to weigh for your business.</div></div>`}
 const ul=a=>`<ul class="nice">${(a||[]).map(x=>`<li>${safe(x)}</li>`).join('')}</ul>`;
 function renderLearn(){const L=S.learn;
- $('learnBody').innerHTML=`<h2>${esc(L.name||S.cat)}</h2><p class="lead">${safe(L.oneLine)}</p>
+ $('learnBody').innerHTML=`${S.product?`<div id="prodBox">${waitBox('Sizing up '+S.product+'…')}</div><h2 style="margin-top:26px">About ${esc(L.name||S.cat)} software in general</h2>`:`<h2>${esc(L.name||S.cat)}</h2>`}<p class="lead">${safe(L.oneLine)}</p>
  <h3>What it is</h3><p>${safe(L.whatItIs)}</p>
  <div class="terms">${(L.terms||[]).map(t=>`<div class="term"><b>${esc(t.term)}:</b> ${safe(t.plain)}</div>`).join('')}</div>
  <h3>How it works</h3><p>${safe(L.howItWorks)}</p>
@@ -383,7 +417,7 @@ function renderLearn(){const L=S.learn;
  <div class="two"><div class="card"><b>Signs you've outgrown it</b>${ul(L.upgrade&&L.upgrade.signs)}</div><div class="card"><b>What switching can gain</b>${ul(L.upgrade&&L.upgrade.gains)}</div></div>
  <div class="card"><b>What switching costs</b>${ul(L.upgrade&&L.upgrade.costs)}<p style="margin:6px 0 0"><b>When staying put is smarter:</b> ${safe(L.upgrade&&L.upgrade.stayPut)}</p></div>
  <h3>AI's role</h3><div class="card"><p style="margin-top:0"><b>What AI really does here today:</b> ${safe(L.ai&&L.ai.today)}</p><p><b>Real vs. hype:</b> ${safe(L.ai&&L.ai.realVsHype)}</p><b>Ask vendors about their AI</b>${ul(L.ai&&L.ai.askAbout)}</div>
- <h3>What's new in the last 4 months</h3><div class="news" id="newsBox">${waitBox('Checking the latest news…')}</div>
+ <h3>What's new in the last 4 months${S.product?' (including '+esc(S.product)+')':''}</h3><div class="news" id="newsBox">${waitBox('Checking the latest news…')}</div>
  <div class="two"><div><h3>Red flags</h3>${ul(L.redFlags)}</div><div><h3>Questions to ask vendors</h3>${ul(L.vendorQuestions)}</div></div>
  <h3>What it costs</h3><div class="card"><p style="margin-top:0">${safe(L.costs&&L.costs.models)}</p><p>${safe(L.costs&&L.costs.ranges)}</p><b>Hidden costs to watch for</b>${ul(L.costs&&L.costs.hidden)}<p class="note">Prices change often and vary by vendor and company size. Always confirm current pricing with vendors.</p></div>
  <h3>How it connects to the rest of your software</h3><p>${safe(L.connects)}</p>
@@ -395,12 +429,29 @@ function renderLearn(){const L=S.learn;
  SUBMITS.askL=v=>askFollow(v,'askLOut',learnText().slice(0,2400));
 }
 async function loadNews(boxId){const box=$(boxId);if(!box)return;
- const j=S.news||await apiSide({mode:'news',dept:(deptOf(S.dept)||{}).name,cat:S.cat});
+ const j=S.news||await apiSide({mode:'news',dept:(deptOf(S.dept)||{}).name,cat:S.cat,product:S.product});
  S.news=j;const b=$(boxId);if(!b)return;
  if(j.error||!j.items){b.innerHTML='<p class="note">The news briefing could not load right now.</p>';return}
  if(!j.items.length){b.innerHTML=`<p class="note">${esc(j.note||'No major news for this category turned up in the last 4 months.')}</p>`;return}
  b.innerHTML=(j.trend?`<p><b>The big picture:</b> ${safe(j.trend)}</p>`:'')+j.items.map(i=>`<div class="item"><b>${esc(i.headline)}</b><div>${safe(i.what)} ${i.why?'<i>'+safe(i.why)+'</i>':''}</div><div class="meta">${esc(i.source)} · ${esc(i.date)} · <a href="${esc(i.link)}" target="_blank" rel="noopener nofollow">Read the story</a></div></div>`).join('')+`<p class="note">From a live news search${j.window?' covering '+esc(j.window):''}. Summaries by AI; read the original stories for full details.</p>`;
 }
+function prodBoard(P){return `<div class="wb"><div class="wbt">How ${esc(P.name)} handles what matters</div><table><thead><tr><th>Key feature</th><th>How ${esc(P.name)} handles it</th><th>What to verify</th></tr></thead><tbody>${(P.board||[]).map(r=>`<tr><td><span>${esc(r.feature)}</span></td><td>${esc(r.how)}</td><td style="color:var(--red)">${esc(r.verify)}</td></tr>`).join('')}</tbody></table><div class="wbnote">No scores or rankings. Features change, so confirm each one in a demo.</div></div>`}
+function prodHTML(P){if(P.unknown)return `<div class="card" style="border-color:#e8b9b2"><b style="color:var(--red)">${esc(P.message||'We could not find reliable information on that software.')}</b><p class="note">The general ${esc(S.cat)} briefing is still below.</p></div>`;
+ return `<div class="card" style="border-top:6px solid var(--gold)"><span class="plaque">SIZING UP</span><h2 style="margin-top:8px">${esc(P.name)}</h2><p class="note">${P.maker?'Made by '+esc(P.maker)+' · ':''}${esc(S.cat)}${S.pstatus?' · You: '+esc(S.pstatus):''}</p>${P.categoryNote?`<p class="quote">${safe(P.categoryNote)}</p>`:''}<p>${safe(P.whatItIs)}</p>${P.status?`<p><b>For your situation:</b> ${safe(P.status)}</p>`:''}</div>
+ ${prodBoard(P)}${tChart(P.pluses,P.minuses).replace('Pluses &amp; minuses',esc(P.name)+': pluses &amp; minuses')}
+ <div class="two"><div class="card"><b>Usually a good fit for</b><p>${safe(P.fitsBest)}</p></div><div class="card"><b>May not fit if</b><p>${safe(P.notFit)}</p></div></div>
+ <div class="two"><div class="card"><b>AI features</b><p>${safe(P.ai)}</p></div><div class="card"><b>How it's priced</b><p>${safe(P.pricing)}</p><p class="note">Prices change often. Confirm current pricing with the vendor.</p></div></div>
+ <h3>Questions to ask ${esc(P.maker||P.name)}</h3>${ul(P.vendorQuestions)}
+ <h3>Other ${esc(S.cat)} software to look at</h3><p>${(P.alternatives||[]).slice().sort((a,b)=>a.localeCompare(b)).map(esc).join(' · ')}</p>
+ <p class="note">Listed alphabetically as examples only. Based on general public information as of ${esc(P._date||'today')}, not a review or ranking. Nobody paid to be here.</p>`}
+async function loadProduct(boxId){const b0=$(boxId);if(!b0)return;
+ const P=S.prod||await apiSide({mode:'product',dept:(deptOf(S.dept)||{}).name,cat:S.cat,product:S.product,status:S.pstatus});
+ const b=$(boxId);if(!b)return;
+ if(P.error){b.innerHTML=`<div class="card"><p class="err">${esc(P.error==='x'?'The evaluation could not load right now.':P.error)}</p><button type="button" class="btn ghost" onclick="S.prod=null;loadProduct('${boxId}')">Try again</button></div>`;return}
+ S.prod=P;b.innerHTML=prodHTML(P);
+}
+function prodText(){const P=S.prod;if(!P||P.unknown||!P.name)return '';const li=a=>(a||[]).map(x=>'- '+plain(x)).join('\n');
+ return `\n\nSIZING UP ${P.name}${P.maker?' (by '+P.maker+')':''}${S.pstatus?' | Situation: '+S.pstatus:''}\n${plain(P.whatItIs)}\n${P.status?'For this situation: '+plain(P.status)+'\n':''}\nHOW IT HANDLES KEY FEATURES\n${(P.board||[]).map(r=>`- ${r.feature}: ${r.how}. Verify: ${r.verify}`).join('\n')}\n\nPLUSES\n${li(P.pluses)}\n\nMINUSES\n${li(P.minuses)}\n\nGOOD FIT: ${plain(P.fitsBest)}\nMAY NOT FIT: ${plain(P.notFit)}\nAI: ${plain(P.ai)}\nPRICING: ${plain(P.pricing)}\n\nQUESTIONS FOR THE VENDOR\n${li(P.vendorQuestions)}\n\nOTHER PRODUCTS (alphabetical, not ranked): ${(P.alternatives||[]).slice().sort().join(', ')}`}
 async function askFollow(q,outId,context){const o=$(outId);o.innerHTML=waitBox('Thinking it through…');
  const j=await apiSide({mode:'ask',dept:(deptOf(S.dept)||{}).name,cat:S.cat,question:q,context});
  const box=$(outId);if(!box)return;
@@ -408,7 +459,7 @@ async function askFollow(q,outId,context){const o=$(outId);o.innerHTML=waitBox('
  box.innerHTML=`<div class="card" style="background:#f7f9ff"><b>Q: ${esc(q)}</b>${String(j.answer||'').split(/\n\n+/).map(p=>`<p>${safe(p)}</p>`).join('')}</div>`;
 }
 function learnText(){const L=S.learn||{};const li=a=>(a||[]).map(x=>'- '+plain(x)).join('\n');
- return `Review, double-check, and add relevant images. This is a Learn...Wow! Conference Room briefing on ${L.name||S.cat} business software.\n\n${plain(L.oneLine)}\n\nWHAT IT IS\n${plain(L.whatItIs)}\n\nHOW IT WORKS\n${plain(L.howItWorks)}\n\nKEY TERMS\n${(L.terms||[]).map(t=>'- '+t.term+': '+plain(t.plain)).join('\n')}\n\nEFFICIENCY\n${li(L.efficiency)}\n\nKEY FEATURES & CONSIDERATIONS\n${(L.whiteboard||[]).map(r=>`- ${r.feature}: ${r.does}. Why it matters: ${r.matters}. Consider: ${r.consider}`).join('\n')}\n\nPLUSES\n${li(L.pluses)}\n\nMINUSES\n${li(L.minuses)}\n\nREASONS TO BUY\n${li(L.reasonsToBuy)}\n\nUPGRADE OR STAY\nSigns: \n${li(L.upgrade&&L.upgrade.signs)}\nGains:\n${li(L.upgrade&&L.upgrade.gains)}\nSwitching costs:\n${li(L.upgrade&&L.upgrade.costs)}\nWhen to stay: ${plain(L.upgrade&&L.upgrade.stayPut)}\n\nAI'S ROLE\n${plain(L.ai&&L.ai.today)} ${plain(L.ai&&L.ai.realVsHype)}\n${li(L.ai&&L.ai.askAbout)}\n\nRED FLAGS\n${li(L.redFlags)}\n\nQUESTIONS TO ASK VENDORS\n${li(L.vendorQuestions)}\n\nCOSTS\n${plain(L.costs&&L.costs.models)} ${plain(L.costs&&L.costs.ranges)}\n${li(L.costs&&L.costs.hidden)}\n\nCONNECTS WITH\n${plain(L.connects)}\n\nEXAMPLE PRODUCTS (alphabetical, not ranked)\n${(L.examples||[]).slice().sort().join(', ')}\n\nSource: The Conference Room at NuSparkLearnWow.com`}
+ return `Review, double-check, and add relevant images. This is a Learn...Wow! Conference Room briefing on ${L.name||S.cat} business software${S.product?', including a look at '+S.product:''}.${prodText()}\n\nABOUT THE CATEGORY\n${plain(L.oneLine)}\n\nWHAT IT IS\n${plain(L.whatItIs)}\n\nHOW IT WORKS\n${plain(L.howItWorks)}\n\nKEY TERMS\n${(L.terms||[]).map(t=>'- '+t.term+': '+plain(t.plain)).join('\n')}\n\nEFFICIENCY\n${li(L.efficiency)}\n\nKEY FEATURES & CONSIDERATIONS\n${(L.whiteboard||[]).map(r=>`- ${r.feature}: ${r.does}. Why it matters: ${r.matters}. Consider: ${r.consider}`).join('\n')}\n\nPLUSES\n${li(L.pluses)}\n\nMINUSES\n${li(L.minuses)}\n\nREASONS TO BUY\n${li(L.reasonsToBuy)}\n\nUPGRADE OR STAY\nSigns: \n${li(L.upgrade&&L.upgrade.signs)}\nGains:\n${li(L.upgrade&&L.upgrade.gains)}\nSwitching costs:\n${li(L.upgrade&&L.upgrade.costs)}\nWhen to stay: ${plain(L.upgrade&&L.upgrade.stayPut)}\n\nAI'S ROLE\n${plain(L.ai&&L.ai.today)} ${plain(L.ai&&L.ai.realVsHype)}\n${li(L.ai&&L.ai.askAbout)}\n\nRED FLAGS\n${li(L.redFlags)}\n\nQUESTIONS TO ASK VENDORS\n${li(L.vendorQuestions)}\n\nCOSTS\n${plain(L.costs&&L.costs.models)} ${plain(L.costs&&L.costs.ranges)}\n${li(L.costs&&L.costs.hidden)}\n\nCONNECTS WITH\n${plain(L.connects)}\n\nEXAMPLE PRODUCTS (alphabetical, not ranked)\n${(L.examples||[]).slice().sort().join(', ')}\n\nSource: The Conference Room at NuSparkLearnWow.com`}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into ChatGPT, Gemini or any AI for another look.')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copied.')}catch(x){toast('Copy did not work in this browser.')}a.remove()}}
 
 /* ---------- MEETING SETUP ---------- */
@@ -420,7 +471,7 @@ function openSetup(){stopAll();const d=deptOf(S.dept);S.view='setup';
  const seats=S.seats.length&&S.seats[0].role===d.head?S.seats:defaultSeats().map((s,i)=>Object.assign(s,{pers:['Visionary','Budget-Conscious','Skeptical'][i]}));
  const extrasOn=new Set(seats.slice(3).map(s=>s.role));
  setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:S.cat,go:`openCat(${JSON.stringify(S.cat).replace(/"/g,'&quot;')})`},{t:'Set the table'}])}
- <div class="setup"><h2>Set the table</h2><p class="lead">Meeting topic: <b>${esc(S.cat)}</b>. Give each person a personality, or tap Surprise Me.</p>
+ <div class="setup"><h2>Set the table</h2><p class="lead">Meeting topic: <b>${esc(S.product?S.product+' ('+S.cat+')':S.cat)}</b>${S.pstatus?' · You: '+esc(S.pstatus):''}. Give each person a personality, or tap Surprise Me.</p>
  <div id="seatRows"></div>
  <b style="color:var(--navy)">Add more seats (optional)</b>
  <div class="extras">${extraRoles().map((r,i)=>`<label><input type="checkbox" data-extra="${esc(r)}"${extrasOn.has(r)?' checked':''}>${esc(r)}</label>`).join('')}</div>
@@ -445,7 +496,7 @@ function initials(role){const r=role.replace(/\(.*?\)/g,'').trim();if(/CFO/.test
 function seatBy(n){return S.seats.find(s=>s.n===+n)}
 function startMeeting(){stopAll();const d=deptOf(S.dept);S.view='meet';S.history=[];S.minutes=null;
  setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:S.cat,go:`openCat(${JSON.stringify(S.cat).replace(/"/g,'&quot;')})`},{t:'Meeting'}])}
- <h2>Meeting: ${esc(S.cat)}</h2><p class="lead" style="margin-bottom:8px">You run the meeting. Talk to everyone, or tap a number to put one person on the spot.</p>
+ <h2>Meeting: ${esc(catTitle())}</h2><p class="lead" style="margin-bottom:8px">You run the meeting. Talk to everyone, or tap a number to put one person on the spot.</p>
  <div class="table" id="tbl">${S.seats.map(s=>`<div class="seat" id="seat${s.n}"><span class="num">${s.n}</span><b>${esc(s.role)}</b><small>${esc(s.pers)}</small></div>`).join('')}<div class="seat"><span class="num you">You</span><b>You</b><small>Running the meeting</small></div></div>
  <div class="transcript" id="tr" aria-live="polite"></div><div class="typing" id="typing"></div>
  <div class="quick" id="quick"><button type="button" data-target="" class="on">Everyone</button>${S.seats.map(s=>`<button type="button" data-target="${s.n}">No. ${s.n}</button>`).join('')}<button type="button" id="qWb"><i class="ti ti-chalkboard" aria-hidden="true"></i> Go to the whiteboard</button><button type="button" class="wrapup" id="qWrap"><i class="ti ti-file-text" aria-hidden="true"></i> Wrap up: Meeting Minutes</button></div>
@@ -458,14 +509,14 @@ function startMeeting(){stopAll();const d=deptOf(S.dept);S.view='meet';S.history
  toTop();openMeeting();
 }
 async function openMeeting(){S.busy=true;$('typing').textContent='Everyone is taking their seats…';
- if(!S.news)S.news=await apiSide({mode:'news',dept:deptOf(S.dept).name,cat:S.cat});
+ if(!S.news)S.news=await apiSide({mode:'news',dept:deptOf(S.dept).name,cat:S.cat,product:S.product});
  if(S.view!=='meet')return;
  const news=(S.news&&S.news.items)||[];
  turn({turn:'open',news});
 }
 async function turn(extra){if(S.view!=='meet')return;S.busy=true;
  const who=extra.target?extra.target.replace(/\s*\(.*/,''):'The room';$('typing').textContent=(extra.turn==='open'?'The meeting is starting':who+' is thinking')+'…';
- let j;try{j=await api(Object.assign({mode:'meet',dept:deptOf(S.dept).name,cat:S.cat,seats:S.seats,history:S.history,situation:S.situation},extra))}catch(e){if(e.name==='AbortError'){S.busy=false;return}j={error:'Something went wrong. Please press Try again.'}}
+ let j;try{j=await api(Object.assign({mode:'meet',dept:deptOf(S.dept).name,cat:S.cat,seats:S.seats,history:S.history,situation:S.situation,product:S.product,status:S.pstatus},extra))}catch(e){if(e.name==='AbortError'){S.busy=false;return}j={error:'Something went wrong. Please press Try again.'}}
  if(S.view!=='meet')return;
  S.busy=false;
  if(j.error){$('typing').innerHTML=`<span class="err">${esc(j.error)}</span> <button type="button" class="btn ghost" style="padding:4px 12px" id="retryTurn">Try again</button>`;$('retryTurn').onclick=()=>turn(extra);return}
@@ -489,7 +540,10 @@ async function whiteboardInMeeting(){if(S.busy||S.queue.length){toast('Let them 
  $('typing').textContent='The whiteboard is being drawn…';S.busy=true;
  if(!S.learn){const j=await apiSide({mode:'learn',dept:deptOf(S.dept).name,cat:S.cat});if(!j.error&&j.name)S.learn=j}
  S.busy=false;if(S.view!=='meet')return;
- if(S.learn&&S.learn.whiteboard){$('tr').insertAdjacentHTML('beforeend',wbTable(S.learn.whiteboard,'Key features & things to consider')+tChart(S.learn.pluses,S.learn.minuses));$('tr').scrollTop=$('tr').scrollHeight}
+ if(S.product&&!S.prod){const P=await apiSide({mode:'product',dept:deptOf(S.dept).name,cat:S.cat,product:S.product,status:S.pstatus});if(!P.error)S.prod=P}
+ if(S.view!=='meet')return;
+ if(S.prod&&S.prod.board){$('tr').insertAdjacentHTML('beforeend',prodBoard(S.prod)+tChart(S.prod.pluses,S.prod.minuses).replace('Pluses &amp; minuses',esc(S.prod.name)+': pluses &amp; minuses'));$('tr').scrollTop=$('tr').scrollHeight}
+ else if(S.learn&&S.learn.whiteboard){$('tr').insertAdjacentHTML('beforeend',wbTable(S.learn.whiteboard,'Key features & things to consider')+tChart(S.learn.pluses,S.learn.minuses));$('tr').scrollTop=$('tr').scrollHeight}
  turn({turn:'whiteboard'});
 }
 
@@ -497,11 +551,11 @@ async function whiteboardInMeeting(){if(S.busy||S.queue.length){toast('Let them 
 async function wrapUp(){if(S.history.filter(h=>h.who==='seat').length<3){toast('Hold the meeting a little longer first.');return}
  stopReveal();S.view='minutes';const d=deptOf(S.dept);const hist=S.history.slice();
  setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:S.cat,go:`openCat(${JSON.stringify(S.cat).replace(/"/g,'&quot;')})`},{t:'Meeting Minutes'}])}<div id="minBody">${waitBox('Writing up the meeting minutes…')}</div>`);toTop();
- const j=await api({mode:'minutes',dept:d.name,cat:S.cat,seats:S.seats,history:hist}).catch(e=>({error:e.name==='AbortError'?null:'Something went wrong. Please press Try again.'}));
+ const j=await api({mode:'minutes',dept:d.name,cat:S.cat,seats:S.seats,history:hist,product:S.product,status:S.pstatus}).catch(e=>({error:e.name==='AbortError'?null:'Something went wrong. Please press Try again.'}));
  if(S.view!=='minutes'||!j||j.error===null)return;
  if(j.error){$('minBody').innerHTML=errBox(j.error,'wrapUp()');return}
  S.minutes=j;const M=j;
- $('minBody').innerHTML=`<div class="card" style="border-top:6px solid var(--gold)"><span class="plaque">MEETING MINUTES</span><h2 style="margin-top:8px">${esc(S.cat)}</h2><p class="note">${esc(d.name)} · ${esc(M._date||'')} · Attending: ${S.seats.map(s=>`No. ${s.n} ${esc(s.role)} (${esc(s.pers)})`).join(', ')}, and you</p>
+ $('minBody').innerHTML=`<div class="card" style="border-top:6px solid var(--gold)"><span class="plaque">MEETING MINUTES</span><h2 style="margin-top:8px">${esc(catTitle())}</h2><p class="note">${esc(d.name)} · ${esc(M._date||'')} · Attending: ${S.seats.map(s=>`No. ${s.n} ${esc(s.role)} (${esc(s.pers)})`).join(', ')}, and you</p>
  <h3>Summary</h3><p>${safe(M.summary)}</p><h3>Where we landed</h3><p>${safe(M.decision)}</p></div>
  ${wbTable(M.whiteboard,'Key features & things to consider')}${tChart(M.pluses,M.minuses)}
  <div class="two"><div class="card"><b>The CFO's view</b><p>${safe(M.cfo)}</p></div><div class="card"><b>The IT view</b><p>${safe(M.it)}</p></div></div>
@@ -511,13 +565,13 @@ async function wrapUp(){if(S.history.filter(h=>h.who==='seat').length<3){toast('
  <div class="card">${textBox({id:'askM',label:'Ask a follow-up question about the meeting',example:'Example: Which of these questions matters most for a company our size?',multiline:true,buttonText:'Ask'})}<div id="askMOut"></div></div>
  <div class="row"><button type="button" class="btn ghost" id="mCopy"><i class="ti ti-copy" aria-hidden="true"></i> Copy for another AI</button><button type="button" class="btn ghost" id="mBack"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Back to the meeting</button><button type="button" class="btn gold" id="mLearn"><i class="ti ti-book" aria-hidden="true"></i> Just Learn this category</button></div>
  <p class="note" style="margin-top:10px">AI can make mistakes. Double-check anything important before you decide.</p>`;
- $('mCopy').onclick=()=>copyText(minutesText());$('mLearn').onclick=openLearn;
+ $('mCopy').onclick=()=>copyText(minutesText());$('mLearn').onclick=openLearn;$('mLearn').innerHTML=S.product?'<i class="ti ti-book" aria-hidden="true"></i> Just Learn about '+esc(S.product):$('mLearn').innerHTML;
  $('mBack').onclick=()=>{const h=S.history.slice();startMeetingResume(h)};
  SUBMITS.askM=v=>askFollow(v,'askMOut',minutesText().slice(0,2400));
 }
 function startMeetingResume(h){const keep=h;startMeeting();clearTimeout(S.revealT);if(S.ctrl)S.ctrl.abort();S.busy=false;$('typing').textContent='';S.history=[];keep.forEach(x=>addLine(x))}
 function minutesText(){const M=S.minutes||{};const li=a=>(a||[]).map(x=>'- '+plain(x)).join('\n');
- return `Review, double-check, and add relevant images. These are meeting minutes from a Learn...Wow! Conference Room meeting about ${S.cat} business software.\n\nATTENDING: ${S.seats.map(s=>s.role+' ('+s.pers+')').join(', ')}\n\nSUMMARY\n${plain(M.summary)}\n\nWHERE WE LANDED\n${plain(M.decision)}\n\nKEY FEATURES & CONSIDERATIONS\n${(M.whiteboard||[]).map(r=>`- ${r.feature}: ${r.does}. Why it matters: ${r.matters}. Consider: ${r.consider}`).join('\n')}\n\nPLUSES\n${li(M.pluses)}\n\nMINUSES\n${li(M.minuses)}\n\nCFO VIEW\n${plain(M.cfo)}\n\nIT VIEW\n${plain(M.it)}\n\nAI NOTES\n${plain(M.aiNotes)}\n\nRED FLAGS\n${li(M.redFlags)}\n\nQUESTIONS TO ASK VENDORS\n${li(M.vendorQuestions)}\n\nDECISION CHECKLIST\n${li(M.checklist)}\n\nNEXT STEPS\n${li(M.nextSteps)}\n\nSource: The Conference Room at NuSparkLearnWow.com`}
+ return `Review, double-check, and add relevant images. These are meeting minutes from a Learn...Wow! Conference Room meeting about ${S.product?S.product+' ('+S.cat+' software)':S.cat+' business software'}${S.pstatus?'. Situation: '+S.pstatus:''}.\n\nATTENDING: ${S.seats.map(s=>s.role+' ('+s.pers+')').join(', ')}\n\nSUMMARY\n${plain(M.summary)}\n\nWHERE WE LANDED\n${plain(M.decision)}\n\nKEY FEATURES & CONSIDERATIONS\n${(M.whiteboard||[]).map(r=>`- ${r.feature}: ${r.does}. Why it matters: ${r.matters}. Consider: ${r.consider}`).join('\n')}\n\nPLUSES\n${li(M.pluses)}\n\nMINUSES\n${li(M.minuses)}\n\nCFO VIEW\n${plain(M.cfo)}\n\nIT VIEW\n${plain(M.it)}\n\nAI NOTES\n${plain(M.aiNotes)}\n\nRED FLAGS\n${li(M.redFlags)}\n\nQUESTIONS TO ASK VENDORS\n${li(M.vendorQuestions)}\n\nDECISION CHECKLIST\n${li(M.checklist)}\n\nNEXT STEPS\n${li(M.nextSteps)}\n\nSource: The Conference Room at NuSparkLearnWow.com`}
 
 /* ---------- CONTROLS ---------- */
 function stopReveal(){clearTimeout(S.revealT);S.queue=[];S.paused=false;$('cPause').innerHTML='<i class="ti ti-player-pause" aria-hidden="true"></i>Pause'}
