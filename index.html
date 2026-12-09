@@ -68,6 +68,8 @@ h3{font-family:"Roboto Slab",Georgia,serif;color:var(--navy);font-size:21px;marg
 /* choice */
 .steps{margin:14px 0 6px}.step{display:flex;gap:10px;align-items:flex-start}.step>span{flex:none;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#2b1e05;font-weight:700;display:flex;align-items:center;justify-content:center}.step b{font-family:"Roboto Slab",Georgia,serif;color:var(--navy);font-size:18px}.opt{color:var(--muted);font-size:14px}
 .rtab .rrow{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}.rtab .rn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}.verdict{display:inline-block;color:#fff;border-radius:12px;padding:1px 9px;font-size:12px;font-weight:700;margin-left:4px}
+.mini{background:#fff;border:1px solid #c7d2e6;color:var(--blue);border-radius:14px;padding:3px 10px;font-size:12.5px;font-weight:600}.mini:hover{background:#eef4ff}.exrow{margin-top:6px}.wb .exrow{margin-top:12px;font-family:Inter}
+.explain{background:#f7f9ff;border-left:4px solid var(--blue);margin:8px 0 14px}.pace{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}.pace label{cursor:pointer}.pace .btn{padding:6px 14px}.pace .btn:disabled{opacity:.4;cursor:default}#board .wb{margin-bottom:22px}
 .card.findcard{border:2px solid var(--gold);margin:0 0 6px}
 .choice span b{display:inline;font-family:inherit;font-size:inherit;margin:0;color:var(--navy)}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
@@ -266,7 +268,7 @@ const BANNER=[
 ];
 
 /* ---------- STATE ---------- */
-const S={reasons:[],fit:null,decide:null,product:'',pstatus:'',prod:null,view:'home',dept:null,cat:null,learn:null,news:null,seats:[],history:[],situation:'',queue:[],paused:false,minutes:null,ctrl:null,revealT:null};
+const S={pace:10,cdT:null,reasons:[],fit:null,decide:null,product:'',pstatus:'',prod:null,view:'home',dept:null,cat:null,learn:null,news:null,seats:[],history:[],situation:'',queue:[],paused:false,minutes:null,ctrl:null,revealT:null};
 
 /* ---------- API ---------- */
 async function api(body){
@@ -325,6 +327,16 @@ document.addEventListener('click',e=>{
   if(!v){$(id+'_err').textContent='Type or say something first.';return}
   $(id+'_err').textContent='';SUBMITS[id]&&SUBMITS[id](v);return}
 });
+document.addEventListener('click',e=>{const bx=e.target.closest('[data-bx]'),lx=e.target.closest('[data-lx]');if(!bx&&!lx)return;
+ if(S.view==='meet'&&!S.paused&&(S.queue.length||S.cdT)){S.paused=true;setPauseBtn();clearTimeout(S.revealT);clearInterval(S.cdT);scheduleNext();toast('Meeting paused while you read. Press Resume or Next speaker to go on.')}
+ if(bx){const B=BOARDS[+bx.dataset.bx];explain(bx.closest('.wb'),{kind:'board',title:B.title,text:B.text},bx)}
+ else{const h=S.history[+lx.dataset.lx];const s=seatBy(h.n)||{};explain(lx.closest('.line'),{kind:'line',text:h.text,speaker:s.role,pers:s.pers},lx)}});
+async function explain(anchor,req,btn){if(!anchor)return;const nx=anchor.nextElementSibling;if(nx&&nx.classList.contains('explain')){nx.remove();return}
+ anchor.insertAdjacentHTML('afterend',`<div class="explain card">${waitBox(req.kind==='board'?'Walking you through the whiteboard…':'Explaining the reasoning…')}</div>`);const box=anchor.nextElementSibling;
+ const j=await apiSide(Object.assign({mode:'explain',dept:(deptOf(S.dept)||{}).name,cat:S.cat,product:S.product,reasons:S.reasons},req));
+ if(j.error){box.innerHTML=`<p class="err">${esc(j.error==='x'?'The explanation could not load right now.':j.error)}</p>`;return}
+ box.innerHTML=`<div class="row" style="justify-content:space-between"><span class="plaque" style="background:#cfe0ff;color:#14233f">IN MORE DETAIL</span><button type="button" class="mini" onclick="this.closest('.explain').remove()">Close</button></div><h3 style="margin-top:8px">${esc(j.title||'')}</h3>${(j.paragraphs||[]).map(p=>`<p>${safe(p)}</p>`).join('')}${(j.rationale||[]).length?`<b>The reasoning, point by point</b><div class="rtab">${j.rationale.map((r,i)=>`<div class="rrow"><div class="rn">${i+1}</div><div><b>${esc(r.point)}</b><div>${safe(r.why)}</div></div></div>`).join('')}</div>`:''}`;
+}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type==='text'){const b=document.querySelector(`[data-submit="${e.target.id}"]`);if(b){e.preventDefault();b.click()}}});
 
 /* ---------- BANNER ---------- */
@@ -419,8 +431,12 @@ async function openLearn(){stopAll();const d=deptOf(S.dept);S.view='learn';
  if(j.error){$('learnBody').innerHTML=errBox(j.error,'openLearn()');return}
  S.learn=j;renderLearn();loadNews('newsBox');if(S.product)loadProduct('prodBox');if(S.reasons.length)loadFit('fitBox');
 }
-function wbTable(rows,title){return `<div class="wb"><div class="wbt">${esc(title)}</div><table><thead><tr><th>Key feature</th><th>What it does</th><th>Why it matters</th><th>Things to consider</th></tr></thead><tbody>${(rows||[]).map(r=>`<tr class="${r.watch?'watch':''}"><td><span>${esc(r.feature)}</span>${r.watch?'<span class="watchnote">↑ watch this one</span>':''}</td><td>${esc(r.does)}</td><td>${esc(r.matters)}</td><td>${esc(r.consider)}</td></tr>`).join('')}</tbody></table></div>`}
-function tChart(p,m){return `<div class="wb"><div class="wbt">Pluses &amp; minuses</div><div class="tchart"><div><div class="th" style="color:var(--green)">+ Pluses</div><ul>${(p||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><div class="th" style="color:var(--red)">– Minuses</div><ul>${(m||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div><div class="wbnote">No scores or rankings, just the points to weigh for your business.</div></div>`}
+const BOARDS=[];
+function withExplain(html,title,text){const i=BOARDS.push({title,text})-1;return html.slice(0,-6)+`<div class="exrow"><button type="button" class="mini" data-bx="${i}"><i class="ti ti-zoom-question" aria-hidden="true"></i> Explain this whiteboard in detail</button></div></div>`}
+function wbTable(rows,title){return withExplain(wbTable0(rows,title),title,(rows||[]).map(r=>`${r.feature}: does ${r.does}; matters because ${r.matters}; consider ${r.consider}`).join('\n'))}
+function wbTable0(rows,title){return `<div class="wb"><div class="wbt">${esc(title)}</div><table><thead><tr><th>Key feature</th><th>What it does</th><th>Why it matters</th><th>Things to consider</th></tr></thead><tbody>${(rows||[]).map(r=>`<tr class="${r.watch?'watch':''}"><td><span>${esc(r.feature)}</span>${r.watch?'<span class="watchnote">↑ watch this one</span>':''}</td><td>${esc(r.does)}</td><td>${esc(r.matters)}</td><td>${esc(r.consider)}</td></tr>`).join('')}</tbody></table></div>`}
+function tChart(p,m){return withExplain(tChart0(p,m),'Pluses and minuses','PLUSES:\n'+(p||[]).join('\n')+'\nMINUSES:\n'+(m||[]).join('\n'))}
+function tChart0(p,m){return `<div class="wb"><div class="wbt">Pluses &amp; minuses</div><div class="tchart"><div><div class="th" style="color:var(--green)">+ Pluses</div><ul>${(p||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><div class="th" style="color:var(--red)">– Minuses</div><ul>${(m||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div><div class="wbnote">No scores or rankings, just the points to weigh for your business.</div></div>`}
 const ul=a=>`<ul class="nice">${(a||[]).map(x=>`<li>${safe(x)}</li>`).join('')}</ul>`;
 function renderLearn(){const L=S.learn;
  $('learnBody').innerHTML=`${S.reasons.length?`<div id="fitBox">${waitBox('Checking your reasons…')}</div>`:''}${S.product?`<div id="prodBox">${waitBox('Sizing up '+S.product+'…')}</div><h2 style="margin-top:26px">About ${esc(L.name||S.cat)} software in general</h2>`:`<h2>${esc(L.name||S.cat)}</h2>`}<p class="lead">${safe(L.oneLine)}</p>
@@ -463,7 +479,8 @@ async function loadFit(boxId){if(!$(boxId))return;
  S.fit=F;b.innerHTML=fitHTML(F);
 }
 function fitText(){const F=S.fit;if(!F||!F.rows)return '';return `\n\nTHEIR TOP REASONS FOR BUYING\n${F.rows.map((r,i)=>`${i+1}. ${r.reason}${r.verdict?' ['+r.verdict+']':''}: ${plain(r.how)} Check: ${plain(r.verify)}`).join('\n')}`}
-function prodBoard(P){return `<div class="wb"><div class="wbt">How ${esc(P.name)} handles what matters</div><table><thead><tr><th>Key feature</th><th>How ${esc(P.name)} handles it</th><th>What to verify</th></tr></thead><tbody>${(P.board||[]).map(r=>`<tr><td><span>${esc(r.feature)}</span></td><td>${esc(r.how)}</td><td style="color:var(--red)">${esc(r.verify)}</td></tr>`).join('')}</tbody></table><div class="wbnote">No scores or rankings. Features change, so confirm each one in a demo.</div></div>`}
+function prodBoard(P){return withExplain(prodBoard0(P),'How '+P.name+' handles what matters',(P.board||[]).map(r=>`${r.feature}: ${r.how}; verify ${r.verify}`).join('\n'))}
+function prodBoard0(P){return `<div class="wb"><div class="wbt">How ${esc(P.name)} handles what matters</div><table><thead><tr><th>Key feature</th><th>How ${esc(P.name)} handles it</th><th>What to verify</th></tr></thead><tbody>${(P.board||[]).map(r=>`<tr><td><span>${esc(r.feature)}</span></td><td>${esc(r.how)}</td><td style="color:var(--red)">${esc(r.verify)}</td></tr>`).join('')}</tbody></table><div class="wbnote">No scores or rankings. Features change, so confirm each one in a demo.</div></div>`}
 function prodHTML(P){if(P.unknown)return `<div class="card" style="border-color:#e8b9b2"><b style="color:var(--red)">${esc(P.message||'We could not find reliable information on that software.')}</b><p class="note">The general ${esc(S.cat)} briefing is still below.</p></div>`;
  return `<div class="card" style="border-top:6px solid var(--gold)"><span class="plaque">SIZING UP</span><h2 style="margin-top:8px">${esc(P.name)}</h2><p class="note">${P.maker?'Made by '+esc(P.maker)+' · ':''}${esc(S.cat)}${S.pstatus?' · You: '+esc(S.pstatus):''}</p>${P.categoryNote?`<p class="quote">${safe(P.categoryNote)}</p>`:''}<p>${safe(P.whatItIs)}</p>${P.status?`<p><b>For your situation:</b> ${safe(P.status)}</p>`:''}</div>
  ${prodBoard(P)}${tChart(P.pluses,P.minuses).replace('Pluses &amp; minuses',esc(P.name)+': pluses &amp; minuses')}
@@ -526,13 +543,18 @@ function startMeeting(){stopAll();const d=deptOf(S.dept);S.view='meet';S.history
  setView(`${crumbs(trail({t:'Meeting'}))}
  <h2>Meeting: ${esc(catTitle())}</h2><p class="lead" style="margin-bottom:8px">You run the meeting. Talk to everyone, or tap a number to put one person on the spot.</p>
  <div class="table" id="tbl">${S.seats.map(s=>`<div class="seat" id="seat${s.n}"><span class="num">${s.n}</span><b>${esc(s.role)}</b><small>${esc(s.pers)}</small></div>`).join('')}<div class="seat"><span class="num you">You</span><b>You</b><small>Running the meeting</small></div></div>
+ <div id="boardWrap" class="hidden"><div class="row" style="justify-content:space-between;margin:4px 0"><b style="color:var(--navy)"><i class="ti ti-chalkboard" aria-hidden="true"></i> The whiteboard (stays up while the team talks)</b><button type="button" class="mini" id="boardHide">Hide whiteboard</button></div><div id="board"></div></div>
  <div class="transcript" id="tr" aria-live="polite"></div><div class="typing" id="typing"></div>
+ <div class="pace"><span><b>Pace:</b></span><label><input type="radio" name="pace" value="10" checked> Next speaker every 10 seconds</label><label><input type="radio" name="pace" value="20"> Every 20 seconds</label><label><input type="radio" name="pace" value="0"> I'll click Next</label><button type="button" class="btn" id="nextSp" disabled>Next speaker <i class="ti ti-player-track-next" aria-hidden="true"></i></button><span id="paceInfo" class="note"></span></div>
  <div class="quick" id="quick"><button type="button" data-target="" class="on">Everyone</button>${S.seats.map(s=>`<button type="button" data-target="${s.n}">No. ${s.n}</button>`).join('')}<button type="button" id="qWb"><i class="ti ti-chalkboard" aria-hidden="true"></i> Go to the whiteboard</button><button type="button" class="wrapup" id="qWrap"><i class="ti ti-file-text" aria-hidden="true"></i> Wrap up: Meeting Minutes</button></div>
  <div class="card">${textBox({id:'say',label:'Say something to the room',example:'Example: CFO, what would this really cost us in year one? Or: Intern, what questions do you have?',multiline:true,buttonText:'Send'})}</div>`);
  let target='';
  document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-target]').forEach(x=>x.classList.remove('on'));b.classList.add('on');target=b.dataset.target});
- SUBMITS.say=v=>{if(S.queue.length||S.busy){toast('Let them finish their point first.');return}$('say').value='';const t=target?`No. ${target} (${seatBy(target).role})`:'';addLine({who:'user',text:v});turn({turn:'say',say:v,target:t})};
+ SUBMITS.say=v=>{if(S.busy){toast('One moment, someone is still thinking.');return}if(S.queue.length){S.queue=[];clearTimeout(S.revealT);clearInterval(S.cdT);paceInfo('')}$('say').value='';const t=target?`No. ${target} (${seatBy(target).role})`:'';addLine({who:'user',text:v});turn({turn:'say',say:v,target:t})};
  $('qWb').onclick=whiteboardInMeeting;
+ document.querySelectorAll('[name=pace]').forEach(r=>{if(+r.value===S.pace)r.checked=true;r.onchange=()=>{S.pace=+r.value;scheduleNext()}});
+ $('nextSp').onclick=()=>{if(S.paused){S.paused=false;setPauseBtn()}if(S.queue.length)reveal()};
+ $('boardHide').onclick=()=>{const b=$('board');const h=b.classList.toggle('hidden');$('boardHide').textContent=h?'Show whiteboard':'Hide whiteboard'};
  $('qWrap').onclick=wrapUp;
  toTop();openMeeting();
 }
@@ -551,28 +573,41 @@ async function turn(extra){if(S.view!=='meet')return;S.busy=true;
  $('typing').textContent='';
  S.queue.push(...j.lines);reveal();
 }
-function reveal(){clearTimeout(S.revealT);if(S.paused||!S.queue.length){if(!S.queue.length)document.querySelectorAll('.seat.talk').forEach(x=>x.classList.remove('talk'));return}
- const l=S.queue.shift();const s=seatBy(l.n);if(!s){reveal();return}
+function paceInfo(t){const e=$('paceInfo');if(e)e.textContent=t}
+function reveal(){clearTimeout(S.revealT);clearInterval(S.cdT);
+ if(S.paused)return;
+ if(!S.queue.length){document.querySelectorAll('.seat.talk').forEach(x=>x.classList.remove('talk'));paceInfo('');if($('nextSp'))$('nextSp').disabled=true;return}
+ const l=S.queue[0];const s=seatBy(l.n);if(!s){S.queue.shift();reveal();return}
  $('typing').textContent=`${s.role} is speaking…`;
- S.revealT=setTimeout(()=>{if(S.view!=='meet')return;$('typing').textContent='';addLine({who:'seat',n:l.n,text:l.text,interrupt:l.interrupt});S.revealT=setTimeout(reveal,700)},900+Math.min(1800,l.text.length*6));
+ S.revealT=setTimeout(()=>{if(S.view!=='meet'||S.paused)return;S.queue.shift();$('typing').textContent='';addLine({who:'seat',n:l.n,text:l.text,interrupt:l.interrupt});scheduleNext()},900);
 }
+function scheduleNext(){clearTimeout(S.revealT);clearInterval(S.cdT);const nb=$('nextSp');
+ if(!S.queue.length){if(nb)nb.disabled=true;paceInfo('');return}
+ if(nb)nb.disabled=false;const n=S.queue.length;const w=n===1?'1 more person':n+' more people';
+ if(S.paused){paceInfo(`Paused. ${w} waiting to speak.`);return}
+ if(!S.pace){paceInfo(`${w} waiting to speak. Tap Next speaker when you're ready.`);return}
+ let left=S.pace;paceInfo(`Next speaker in ${left} seconds (${w} waiting)`);
+ S.cdT=setInterval(()=>{if(S.paused){clearInterval(S.cdT);return}left--;if(left<=0){clearInterval(S.cdT);reveal()}else paceInfo(`Next speaker in ${left} seconds (${w} waiting)`)},1000);
+}
+function showBoard(html){const w=$('boardWrap');if(!w)return;w.classList.remove('hidden');$('board').classList.remove('hidden');$('boardHide').textContent='Hide whiteboard';$('board').innerHTML=html;w.scrollIntoView({behavior:'smooth',block:'start'})}
+function setPauseBtn(){$('cPause').innerHTML=S.paused?'<i class="ti ti-player-play" aria-hidden="true"></i>Resume':'<i class="ti ti-player-pause" aria-hidden="true"></i>Pause'}
 function addLine(h){S.history.push({who:h.who,n:h.n,text:h.text});const tr=$('tr');if(!tr)return;
  document.querySelectorAll('.seat.talk').forEach(x=>x.classList.remove('talk'));
  if(h.who==='user'){tr.insertAdjacentHTML('beforeend',`<div class="line user"><div class="av">You</div><div class="bub"><span class="who">You</span>${esc(h.text)}</div></div>`)}
  else{const s=seatBy(h.n);const st=$('seat'+h.n);if(st)st.classList.add('talk');
-  tr.insertAdjacentHTML('beforeend',`<div class="line"><div class="av">${esc(initials(s.role))}</div><div class="bub"><span class="who">No. ${s.n} · ${esc(s.role)}${h.interrupt?' <em>(jumping in)</em>':''}</span>${safe(h.text)}</div></div>`)}
+  tr.insertAdjacentHTML('beforeend',`<div class="line"><div class="av">${esc(initials(s.role))}</div><div class="bub"><span class="who">No. ${s.n} · ${esc(s.role)}${h.interrupt?' <em>(jumping in)</em>':''}</span>${safe(h.text)}<div class="exrow"><button type="button" class="mini" data-lx="${S.history.length-1}"><i class="ti ti-zoom-question" aria-hidden="true"></i> Explain more</button></div></div></div>`)}
  tr.scrollTop=tr.scrollHeight;
 }
-async function whiteboardInMeeting(){if(S.busy||S.queue.length){toast('Let them finish their point first.');return}
- if(S.decide){addLine({who:'user',text:'Let\u2019s go to the whiteboard.'});$('tr').insertAdjacentHTML('beforeend',`<div class="wb"><div class="wbt">The options on the table</div><table><thead><tr><th>Type of software</th><th>Which of your reasons it answers</th></tr></thead><tbody>${S.decide.map(o=>`<tr><td><span>${esc(o.cat)}</span></td><td>${esc(o.why)}</td></tr>`).join('')}</tbody></table>${S.reasons.length?`<div class="wbnote">Your reasons: ${S.reasons.map(esc).join(' · ')}</div>`:''}</div>`);$('tr').scrollTop=$('tr').scrollHeight;turn({turn:'whiteboard'});return}
+async function whiteboardInMeeting(){if(S.busy){toast('One moment, someone is still thinking.');return}S.queue=[];clearTimeout(S.revealT);clearInterval(S.cdT);paceInfo('');
+ if(S.decide){addLine({who:'user',text:'Let\u2019s go to the whiteboard.'});showBoard(withExplain(`<div class="wb"><div class="wbt">The options on the table</div><table><thead><tr><th>Type of software</th><th>Which of your reasons it answers</th></tr></thead><tbody>${S.decide.map(o=>`<tr><td><span>${esc(o.cat)}</span></td><td>${esc(o.why)}</td></tr>`).join('')}</tbody></table>${S.reasons.length?`<div class="wbnote">Your reasons: ${S.reasons.map(esc).join(' · ')}</div>`:''}</div>`,'The options on the table',S.decide.map(o=>o.cat+': '+o.why).join('\n')+(S.reasons.length?'\nTheir reasons: '+S.reasons.join(' | '):'')));turn({turn:'whiteboard'});return}
  addLine({who:'user',text:'Let’s go to the whiteboard.'});
  $('typing').textContent='The whiteboard is being drawn…';S.busy=true;
  if(!S.learn){const j=await apiSide({mode:'learn',dept:deptOf(S.dept).name,cat:S.cat});if(!j.error&&j.name)S.learn=j}
  S.busy=false;if(S.view!=='meet')return;
  if(S.product&&!S.prod){const P=await apiSide({mode:'product',dept:deptOf(S.dept).name,cat:S.cat,product:S.product,status:S.pstatus});if(!P.error)S.prod=P}
  if(S.view!=='meet')return;
- if(S.prod&&S.prod.board){$('tr').insertAdjacentHTML('beforeend',prodBoard(S.prod)+tChart(S.prod.pluses,S.prod.minuses).replace('Pluses &amp; minuses',esc(S.prod.name)+': pluses &amp; minuses'));$('tr').scrollTop=$('tr').scrollHeight}
- else if(S.learn&&S.learn.whiteboard){$('tr').insertAdjacentHTML('beforeend',wbTable(S.learn.whiteboard,'Key features & things to consider')+tChart(S.learn.pluses,S.learn.minuses));$('tr').scrollTop=$('tr').scrollHeight}
+ if(S.prod&&S.prod.board){showBoard(prodBoard(S.prod)+tChart(S.prod.pluses,S.prod.minuses).replace('Pluses &amp; minuses',esc(S.prod.name)+': pluses &amp; minuses'))}
+ else if(S.learn&&S.learn.whiteboard){showBoard(wbTable(S.learn.whiteboard,'Key features & things to consider')+tChart(S.learn.pluses,S.learn.minuses))}
  turn({turn:'whiteboard'});
 }
 
@@ -604,10 +639,10 @@ function minutesText(){const M=S.minutes||{};const li=a=>(a||[]).map(x=>'- '+pla
  return `Review, double-check, and add relevant images. These are meeting minutes from a Learn...Wow! Conference Room meeting about ${S.product?S.product+' ('+S.cat+' software)':S.cat+' business software'}${S.pstatus?'. Situation: '+S.pstatus:''}.\n\nATTENDING: ${S.seats.map(s=>s.role+' ('+s.pers+')').join(', ')}${S.reasons.length?'\nTHEIR TOP REASONS: '+S.reasons.join(' | '):''}\n\nSUMMARY\n${plain(M.summary)}${M.recommendedType?'\nTHE DISCUSSION POINTS TO: '+M.recommendedType:''}${(M.reasonsRecap||[]).length?'\n\nREASONS RECAP\n'+M.reasonsRecap.map(r=>'- '+r.reason+(r.verdict?' ['+r.verdict+']':'')+': '+plain(r.note)).join('\n'):''}\n\nWHERE WE LANDED\n${plain(M.decision)}\n\nKEY FEATURES & CONSIDERATIONS\n${(M.whiteboard||[]).map(r=>`- ${r.feature}: ${r.does}. Why it matters: ${r.matters}. Consider: ${r.consider}`).join('\n')}\n\nPLUSES\n${li(M.pluses)}\n\nMINUSES\n${li(M.minuses)}\n\nCFO VIEW\n${plain(M.cfo)}\n\nIT VIEW\n${plain(M.it)}\n\nAI NOTES\n${plain(M.aiNotes)}\n\nRED FLAGS\n${li(M.redFlags)}\n\nQUESTIONS TO ASK VENDORS\n${li(M.vendorQuestions)}\n\nDECISION CHECKLIST\n${li(M.checklist)}\n\nNEXT STEPS\n${li(M.nextSteps)}\n\nSource: The Conference Room at NuSparkLearnWow.com`}
 
 /* ---------- CONTROLS ---------- */
-function stopReveal(){clearTimeout(S.revealT);S.queue=[];S.paused=false;$('cPause').innerHTML='<i class="ti ti-player-pause" aria-hidden="true"></i>Pause'}
+function stopReveal(){clearTimeout(S.revealT);clearInterval(S.cdT);S.queue=[];S.paused=false;$('cPause').innerHTML='<i class="ti ti-player-pause" aria-hidden="true"></i>Pause'}
 function stopAll(){stopMic();stopReveal();if(S.ctrl){S.ctrl.abort();S.ctrl=null}S.busy=false;clearInterval(factT)}
 $('cStop').onclick=()=>{const had=S.busy||S.queue.length;stopAll();const t=$('typing');if(t)t.textContent='';document.querySelectorAll('.wait').forEach(w=>w.outerHTML='<p class="note">Stopped. Press Restart to try again.</p>');toast(had?'Stopped.':'Nothing running right now.')};
-$('cPause').onclick=()=>{if(S.view!=='meet'){toast('Pause works during a meeting.');return}S.paused=!S.paused;$('cPause').innerHTML=S.paused?'<i class="ti ti-player-play" aria-hidden="true"></i>Resume':'<i class="ti ti-player-pause" aria-hidden="true"></i>Pause';if(!S.paused)reveal();else{clearTimeout(S.revealT);$('typing').textContent='Paused. Press Resume to continue.'}};
+$('cPause').onclick=()=>{if(S.view!=='meet'){toast('Pause works during a meeting.');return}S.paused=!S.paused;setPauseBtn();if(!S.paused){$('typing').textContent='';scheduleNext()}else{clearTimeout(S.revealT);clearInterval(S.cdT);$('typing').textContent='Paused. Press Resume to continue.';scheduleNext()}};
 $('cRestart').onclick=()=>{const v=S.view;if(v==='learn')openLearn();else if(v==='meet')startMeeting();else if(v==='minutes')wrapUp();else if(v==='setup')openSetup();else if(v==='cat')openCat(S.cat);else if(v==='dept')openDept(S.dept);else goHome()};
 $('cClose').onclick=()=>{const v=S.view;if(S.decide&&v!=='home'){goHome();return}if(v==='learn'||v==='setup'||v==='meet'||v==='minutes')openCat(S.cat);else if(v==='cat')openDept(S.dept);else goHome()};
 $('cHome').onclick=()=>{S.seats=[];S.situation='';S.decide=null;S.reasons=[];S.fit=null;S.product='';S.pstatus='';S.prod=null;goHome();window.scrollTo({top:0,behavior:'smooth'})};
