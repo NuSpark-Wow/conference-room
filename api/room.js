@@ -1,5 +1,5 @@
 // The Conference Room — AI helper (Learn...Wow!)
-// Modes: learn (Just Learn write-up), news (last 4 months), meet (one meeting turn), minutes (meeting minutes), ask (follow-up question)
+// Modes: find (search box: sorts a software name or type into a department and category), learn (Just Learn write-up), product (sizing up one specific software), news (last 4 months), meet (one meeting turn), minutes (meeting minutes), ask (follow-up question)
 // Needs in Vercel Environment Variables: ANTHROPIC_API_KEY (required), SERPER_API_KEY (for the news briefing).
 // Saving: connect the learnwow-usage Upstash database (adds KV_REST_API_URL and KV_REST_API_TOKEN).
 // Just Learn write-ups are saved for 30 days and news briefings for 1 day, so repeat visits cost nothing.
@@ -75,6 +75,42 @@ async function callJSON(model, system, user, maxTokens) {
   }
   throw new Error(last);
 }
+
+
+
+// ---------- Search box ----------
+const FIND_SYSTEM = `You sort a search into The Conference Room, a tool about business software. The user typed either a specific software product name (like QuickBooks, Slack, Gusto) or a type of software (like fleet tracking). You are given the list of departments and their software categories.
+
+Reply with ONLY a JSON object:
+{"type":"product" or "category" or "unknown","product":"the product's proper name if it is a product, else empty","matches":[{"dept":"department id from the list","cat":"the exact category name from that department's list, or a short new category name in Title Case if nothing on the list fits","why":"under 12 words: what it does there"}],"message":"only for unknown: one friendly sentence"}
+
+Rules: give 1 match when it clearly belongs in one place, up to 3 when it genuinely spans areas (for example a suite), most fitting first. Use "unknown" if you do not recognize it as business software or a real product (never guess at an unfamiliar name), or if it is not business software at all. Never rank or judge products.`;
+
+// ---------- Sizing up one specific software ----------
+const PRODUCT_SYSTEM = `${VOICE}
+
+The user picked a software category and named ONE specific software product they are looking at or already use. You size up that product against what matters in its category. This is education, not a review: no star ratings, no scores, no "best", no verdict to buy or not buy. Describe how it generally works and what to check, so the user can decide.
+
+Base it on widely known public information about the product. If you are not confident the product exists or what it does, reply {"unknown":true,"message":"one friendly sentence: you could not find reliable information on that name, suggest checking the spelling or the company's website"}. If it exists but belongs to a different category, still size it up and say so in "categoryNote". Never invent features, customers, prices or statistics. Features and prices change often, so say what to verify.
+
+Reply with ONLY a JSON object:
+{
+ "name": "Product name as the company writes it",
+ "maker": "Company that makes it",
+ "categoryNote": "Empty string, or one sentence if it is really a different kind of software or covers several categories.",
+ "whatItIs": "3-4 sentences: what it is and what it is generally known for, plain English, key terms in <b></b>.",
+ "board": [{"feature":"Key feature for this category (2-4 words)","how":"How this product generally handles it (short)","verify":"What to check in a demo or with the vendor (short)"}],
+ "pluses": ["commonly cited strength"],
+ "minuses": ["commonly cited limitation or trade-off"],
+ "fitsBest": "1-2 sentences: the kind and size of business it is usually built for.",
+ "notFit": "1-2 sentences: when it may not be the right fit.",
+ "ai": "2-3 sentences on its AI features as generally described, real vs. marketing, and what to ask.",
+ "pricing": "1-2 sentences on how it is generally priced (per user, tiers, add-ons), said as general and changing. No exact prices unless widely published, and then say to confirm.",
+ "status": "2-3 sentences that speak to the user's situation (considering it, using it now, comparing, or what they typed).",
+ "vendorQuestions": ["question to ask this vendor"],
+ "alternatives": ["other well-known product in this category"]
+}
+Counts: board exactly 8 rows using the key features that matter for this category, pluses 6, minuses 6, vendorQuestions 6, alternatives 6 to 8 listed alphabetically (examples only, not ranked, not the named product).`;
 
 // ---------- Just Learn ----------
 const LEARN_SYSTEM = `${VOICE}
@@ -208,7 +244,7 @@ module.exports = async (req, res) => {
   body = body || {};
   const mode = body.mode;
   const dept = clip(body.dept, 60), cat = clip(body.cat, 80).trim();
-  if (!cat && mode !== 'ping') { res.status(400).json({ error: 'Pick a software category first.' }); return; }
+  if (!cat && mode !== 'ping' && mode !== 'find') { res.status(400).json({ error: 'Pick a software category first.' }); return; }
   try {
     if (mode === 'learn') {
       const key = `${PFX}learn:${norm(cat)}`;
@@ -221,17 +257,49 @@ module.exports = async (req, res) => {
       await kvSet(key, out, 30 * 86400);
       res.json(out); return;
     }
+    if (mode === 'find') {
+      const q = clip(body.q, 80).trim();
+      if (!q) { res.status(400).json({ error: 'Type a software name or type first.' }); return; }
+      const depts = (Array.isArray(body.depts) ? body.depts : []).slice(0, 12).map(d => ({ id: clip(d.id, 20), name: clip(d.name, 60), cats: (Array.isArray(d.cats) ? d.cats : []).slice(0, 12).map(c => clip(c, 60)) }));
+      const ids = new Set(depts.map(d => d.id));
+      const key = `${PFX}find:${norm(q)}`;
+      const saved = await kvGet(key);
+      if (saved) { res.json(Object.assign(saved, { _saved: true })); return; }
+      const lim = await overLimit(req, body, 'find'); if (lim) { res.status(429).json({ error: lim }); return; }
+      const out = await callJSON(FAST_MODEL, FIND_SYSTEM, `Departments and categories (JSON):\n${JSON.stringify(depts)}\n\nSearch: ${q}`, 1200);
+      out.matches = (Array.isArray(out.matches) ? out.matches : []).filter(m => m && ids.has(m.dept) && m.cat).slice(0, 3).map(m => ({ dept: m.dept, cat: clip(m.cat, 80), why: clip(m.why, 120) }));
+      if (!out.matches.length && out.type !== 'unknown') { out.type = 'unknown'; out.message = out.message || 'That one did not match a business software area.'; }
+      out.product = out.type === 'product' ? clip(out.product || q, 80) : '';
+      out.message = clip(out.message, 300);
+      if (out.type !== 'unknown') await kvSet(key, out, 30 * 86400);
+      res.json(out); return;
+    }
+    if (mode === 'product') {
+      const product = clip(body.product, 80).trim();
+      if (!product) { res.status(400).json({ error: 'Type the name of the software first.' }); return; }
+      const status = clip(body.status, 120) || 'not given';
+      const key = `${PFX}product:${norm(cat)}:${norm(product)}:${norm(status)}`;
+      const saved = await kvGet(key);
+      if (saved) { res.json(Object.assign(saved, { _saved: true })); return; }
+      const lim = await overLimit(req, body, 'product'); if (lim) { res.status(429).json({ error: lim }); return; }
+      const out = await callJSON(MODEL, PRODUCT_SYSTEM, `Department: ${dept || 'not given'}\nSoftware category: ${cat}\nSpecific software: ${product}\nUser's situation with it: ${status}\nToday's date: ${today()}`, 7000);
+      out._date = today();
+      if (!out.unknown) await kvSet(key, out, 7 * 86400);
+      res.json(out); return;
+    }
     if (mode === 'news') {
-      const key = `${PFX}news:${norm(cat)}:${today()}`;
+      const product = clip(body.product, 80).trim();
+      const key = `${PFX}news:${norm(cat)}:${norm(product)}:${today()}`;
       const saved = await kvGet(key);
       if (saved) { res.json(Object.assign(saved, { _saved: true })); return; }
       if (!process.env.SERPER_API_KEY) { res.json({ items: [], trend: '', note: 'The news briefing is not switched on yet.' }); return; }
       const lim = await overLimit(req, body, 'news'); if (lim) { res.status(429).json({ error: lim }); return; }
-      let results = await serperNews(`${cat} software`);
+      let results = await serperNews(product ? product : `${cat} software`);
+      if (product && results && results.length < 4) results = results.concat(await serperNews(`${cat} software`) || []);
       if (results && results.length < 4) results = results.concat(await serperNews(`${cat} SaaS news`) || []);
       const now = new Date(), from = new Date(Date.now() - 122 * 864e5);
       const out = !results || !results.length ? { items: [], trend: '' } :
-        await callJSON(FAST_MODEL, NEWS_SYSTEM, `Software category: ${cat}\nToday: ${today()}\nWindow: ${monthYear(from)} to ${monthYear(now)}\n\nSearch results (JSON):\n${JSON.stringify(results)}`, 3000);
+        await callJSON(FAST_MODEL, NEWS_SYSTEM, `Software category: ${cat}${product ? '\nSpecific software the user is looking at: ' + product + ' (put news about it first; category news is welcome too)' : ''}\nToday: ${today()}\nWindow: ${monthYear(from)} to ${monthYear(now)}\n\nSearch results (JSON):\n${JSON.stringify(results)}`, 3000);
       out.items = (out.items || []).filter(i => i && i.headline && i.link && /^https?:\/\//.test(i.link)).slice(0, 6);
       out.window = `${monthYear(from)} – ${monthYear(now)}`;
       await kvSet(key, out, 86400);
@@ -246,7 +314,8 @@ module.exports = async (req, res) => {
       if (body.turn === 'open') task = `Open the meeting. The department head (No. 1) welcomes everyone, says why we are here, and gives a quick "what's new in the last 4 months" briefing${news ? ' using the news items' : ' (say no fresh news was pulled this time and move on)'}. Then the CFO and the IT/Security lead each react briefly in character. End by turning it over to the user to run the meeting.`;
       else if (body.turn === 'whiteboard') task = 'The department head steps to the whiteboard and walks the room through the key features and the things to consider, briefly. Others react in one line each.';
       else task = `The user just said${body.target ? ` (to ${body.target})` : ''}: "${clip(body.say, 1200)}"\nRespond as the meeting would.`;
-      const user = `Department: ${dept}\nSoftware category: ${cat}\nSituation: ${clip(body.situation, 300) || 'not given'}\n\nPeople at the table:\n${seatList(seats)}${news}\n\nMeeting so far:\n${hist || '(just starting)'}\n\n${task}`;
+      const prodLine = body.product ? `\nSpecific software on the table: ${clip(body.product, 80)} (the user's situation: ${clip(body.status, 120) || 'not given'}). Talk about this product specifically, how it handles what matters in this category, what to verify, and fair comparisons to alternatives as examples only. No ranking, no verdict.` : '';
+      const user = `Department: ${dept}\nSoftware category: ${cat}${prodLine}\nSituation: ${clip(body.situation, 300) || 'not given'}\n\nPeople at the table:\n${seatList(seats)}${news}\n\nMeeting so far:\n${hist || '(just starting)'}\n\n${task}`;
       const out = await callJSON(FAST_MODEL, MEET_SYSTEM, user, 3000);
       const valid = new Set(seats.map(s => +s.n));
       out.lines = (out.lines || []).filter(l => l && l.text && valid.has(+l.n)).slice(0, 6).map(l => ({ n: +l.n, text: clip(l.text, 1400), interrupt: !!l.interrupt }));
@@ -257,7 +326,7 @@ module.exports = async (req, res) => {
       const lim = await overLimit(req, body, 'minutes'); if (lim) { res.status(429).json({ error: lim }); return; }
       const seats = Array.isArray(body.seats) ? body.seats : [];
       const hist = (Array.isArray(body.history) ? body.history : []).slice(-60).map(h => `${h.who === 'user' ? 'USER' : 'No. ' + h.n}: ${clip(h.text, 900)}`).join('\n');
-      const out = await callJSON(MODEL, MINUTES_SYSTEM, `Department: ${dept}\nSoftware category: ${cat}\nDate: ${today()}\nPeople:\n${seatList(seats)}\n\nTranscript:\n${hist}`, 9000);
+      const out = await callJSON(MODEL, MINUTES_SYSTEM, `Department: ${dept}\nSoftware category: ${cat}${body.product ? '\nSpecific software discussed: ' + clip(body.product, 80) + ' (situation: ' + (clip(body.status, 120) || 'not given') + '). Make the minutes about this product: whiteboard rows are how it handles each key feature, pluses/minuses are about it.' : ''}\nDate: ${today()}\nPeople:\n${seatList(seats)}\n\nTranscript:\n${hist}`, 9000);
       out._date = today();
       res.json(out); return;
     }
