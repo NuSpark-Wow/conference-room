@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Conference Room | Learn...Wow!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Slab:wght@600;700&family=Permanent+Marker&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{--navy:#14233f;--navy2:#1d3157;--gold:#c9a24a;--gold2:#e7c873;--cream:#fbf8f2;--ink:#1f2633;--muted:#5b6475;--wood:#5a3a23;--wood2:#7a5032;--line:#e3dccd;--green:#2f8a57;--red:#b8433a;--blue:#2457a6}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);line-height:1.55;font-size:16px;min-height:100vh;
+ background:
+  linear-gradient(180deg,rgba(10,18,34,.15),rgba(10,18,34,.15)),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 260' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f6c98a'/%3E%3Cstop offset='.55' stop-color='%23e9a37a'/%3E%3Cstop offset='1' stop-color='%237d6d93'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='260' fill='url(%23s)'/%3E%3Cg fill='%233b3f5c' opacity='.85'%3E%3Crect x='20' y='120' width='60' height='140'/%3E%3Crect x='90' y='80' width='45' height='180'/%3E%3Crect x='145' y='140' width='70' height='120'/%3E%3Crect x='225' y='60' width='40' height='200'/%3E%3Crect x='275' y='110' width='80' height='150'/%3E%3Crect x='365' y='40' width='50' height='220'/%3E%3Crect x='425' y='130' width='60' height='130'/%3E%3Crect x='495' y='90' width='45' height='170'/%3E%3Crect x='550' y='150' width='90' height='110'/%3E%3Crect x='650' y='70' width='55' height='190'/%3E%3Crect x='715' y='120' width='70' height='140'/%3E%3Crect x='795' y='30' width='45' height='230'/%3E%3Crect x='850' y='100' width='75' height='160'/%3E%3Crect x='935' y='140' width='50' height='120'/%3E%3Crect x='995' y='75' width='60' height='185'/%3E%3Crect x='1065' y='125' width='55' height='135'/%3E%3Crect x='1130' y='90' width='70' height='170'/%3E%3C/g%3E%3Cg stroke='%23ffffff' stroke-opacity='.25' stroke-width='6'%3E%3Cline x1='300' y1='0' x2='300' y2='260'/%3E%3Cline x1='600' y1='0' x2='600' y2='260'/%3E%3Cline x1='900' y1='0' x2='900' y2='260'/%3E%3C/g%3E%3C/svg%3E") top center/100% 260px no-repeat,
+  repeating-linear-gradient(90deg,#5a3a23 0 3px,#61402a 3px 9px,#573722 9px 14px),
+  #5a3a23;
+ background-attachment:scroll}
+.wall{position:absolute;left:0;right:0;top:260px;height:14px;background:linear-gradient(#2f1e12,#4a2f1c)}
+.wrap{position:relative;max-width:1150px;margin:0 auto;padding:22px 16px 40px}
+.panel{background:var(--cream);border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.35);border:1px solid #d8cdb6;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.hidden{display:none!important}
+b{font-weight:700}
+
+/* banner */
+.banner{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;padding:14px 14px 0}
+.btile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 6px 4px;text-align:center}
+.btile svg{display:block;width:100%;height:auto;border-radius:8px}
+.btile span{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* header */
+.hdr{padding:18px 24px 10px;text-align:center}
+.tag{display:inline-block;font:700 12px Inter;letter-spacing:2px;color:var(--navy);background:var(--gold2);padding:4px 14px;border-radius:20px}
+.hdr h1{font-family:"Roboto Slab",Georgia,serif;font-size:42px;line-height:1.1;margin:10px 0 4px;color:var(--navy)}
+.hdr .sub{color:var(--muted);font-size:17px;margin:0}
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 16px 14px;border-bottom:1px solid var(--line)}
+.controls button{background:#fff;border:1.5px solid var(--navy);color:var(--navy);border-radius:22px;padding:6px 14px;font-weight:600;font-size:14px}
+.controls button:hover{background:var(--navy);color:#fff}
+.controls button i{margin-right:4px}
+
+.view{padding:22px 24px 28px}
+.crumbs{font-size:14px;color:var(--muted);margin:0 0 12px}
+.crumbs button{background:none;border:0;color:var(--blue);padding:0;text-decoration:underline;font-size:14px}
+h2{font-family:"Roboto Slab",Georgia,serif;color:var(--navy);font-size:28px;margin:0 0 6px}
+h3{font-family:"Roboto Slab",Georgia,serif;color:var(--navy);font-size:21px;margin:26px 0 8px}
+.lead{color:var(--muted);margin:0 0 18px;font-size:17px}
+
+/* department doors */
+.doors{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.door{position:relative;background:linear-gradient(180deg,#7a5032,#5a3a23);border:0;border-radius:14px 14px 6px 6px;color:#fff;text-align:left;padding:16px 14px 18px;min-height:150px;box-shadow:inset 0 0 0 4px rgba(255,255,255,.08),0 6px 14px rgba(0,0,0,.18);transition:transform .15s}
+.door:hover{transform:translateY(-3px)}
+.door:after{content:"";position:absolute;right:12px;top:50%;width:8px;height:8px;border-radius:50%;background:var(--gold2);box-shadow:0 0 0 2px #8a6a14}
+.door i{font-size:30px;color:var(--gold2)}
+.door b{display:block;font-size:16px;margin:8px 0 4px;line-height:1.25;padding-right:14px}
+.door small{display:block;font-size:12.5px;color:#ead9c6;line-height:1.35;padding-right:14px}
+.plaque{display:inline-block;background:var(--gold2);color:#3a2a08;font-weight:700;font-size:11px;border-radius:4px;padding:1px 7px;letter-spacing:.5px}
+
+/* categories */
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cat{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--ink);transition:border-color .15s,transform .15s}
+.cat:hover{border-color:var(--gold);transform:translateY(-2px)}
+.cat b{display:block;font-size:16px;color:var(--navy)}
+.cat small{color:var(--muted);font-size:13px}
+
+/* choice */
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+.choice button{background:#fff;border:2px solid var(--line);border-radius:18px;padding:22px;text-align:left;color:var(--ink)}
+.choice button:hover{border-color:var(--gold)}
+.choice i{font-size:34px;color:var(--gold)}
+.choice b{display:block;font-family:"Roboto Slab",Georgia,serif;font-size:22px;color:var(--navy);margin:6px 0}
+
+/* text boxes */
+.lbl{display:block;font-weight:700;color:var(--navy);margin:16px 0 2px}
+.example{font-size:13.5px;color:var(--muted);margin:0 0 6px}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid #cfc6b3;border-radius:10px;background:#fff}
+textarea{min-height:84px;resize:vertical}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tools button{background:#fff;border:1px solid #cfc6b3;border-radius:8px;padding:5px 10px;font-size:13px;color:var(--ink)}
+.tools .primary{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700;padding:6px 16px;font-size:14px;margin-left:auto}
+.wordbox{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.wordbox button{background:#fff3f1;border:1px solid #e8b9b2;border-radius:14px;padding:2px 9px;font-size:13px}
+.err{color:var(--red);font-size:14px;min-height:1px;margin-top:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--navy);color:#fff;border:0;border-radius:24px;padding:10px 20px;font-weight:700}
+.btn.gold{background:var(--gold);color:#2b1e05}
+.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* learn */
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:12px 0}
+.terms{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.term{background:#f6f2e8;border-radius:10px;padding:10px 12px;font-size:14.5px}
+.term b{color:var(--navy)}
+ul.nice{margin:6px 0;padding-left:20px}
+ul.nice li{margin:4px 0}
+.who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.who div{background:#f6f2e8;border-radius:10px;padding:10px;font-size:14px}
+.who b{display:block;color:var(--navy);font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.quote{background:#eef4ff;border-left:4px solid var(--blue);border-radius:8px;padding:8px 12px;margin:6px 0;font-size:15px}
+
+/* whiteboard */
+.wb{position:relative;background:#fdfdfb;border:14px solid #c9ccd1;border-radius:10px;box-shadow:inset 0 0 30px rgba(0,0,0,.06),0 8px 18px rgba(0,0,0,.15);padding:16px 18px 26px;margin:14px 0 26px;font-family:Kalam,"Comic Sans MS",cursive;color:#1d1d1d}
+.wb:after{content:"";position:absolute;left:12%;right:12%;bottom:-24px;height:10px;background:#aeb2b8;border-radius:0 0 6px 6px}
+.wb .wbt{font-family:"Permanent Marker",Kalam,cursive;font-size:24px;color:var(--blue);margin:0 0 8px}
+.wb table{width:100%;border-collapse:collapse;font-size:15.5px;line-height:1.3}
+.wb th{font-family:"Permanent Marker",Kalam,cursive;font-weight:400;font-size:16px;text-align:left;padding:6px 8px;border-bottom:3px solid #1d1d1d}
+.wb th:nth-child(1){color:#1d1d1d}.wb th:nth-child(2){color:var(--blue)}.wb th:nth-child(3){color:var(--green)}.wb th:nth-child(4){color:var(--red)}
+.wb td{padding:7px 8px;border-bottom:1.5px dashed #bfbfbf;vertical-align:top}
+.wb td:first-child{font-weight:700}
+.wb tr.watch td:first-child{position:relative}
+.wb tr.watch td:first-child span:first-child{border:2.5px solid var(--red);border-radius:50% 45% 50% 48%;padding:2px 8px;margin-left:-8px}
+.wb .watchnote{font-family:"Permanent Marker",cursive;color:var(--red);font-size:13px;display:block;margin-top:4px}
+.tchart{display:grid;grid-template-columns:1fr 1fr;position:relative}
+.tchart:before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:3px solid #1d1d1d}
+.tchart .th{font-family:"Permanent Marker",cursive;font-size:22px;padding:0 12px 6px;border-bottom:3px solid #1d1d1d}
+.tchart ul{margin:8px 0 0;padding:0 16px 0 30px;font-size:16px}
+.tchart li{margin:5px 0}
+.wbnote{font-family:Inter;font-size:12px;color:#777;margin-top:10px}
+
+/* news */
+.news .item{border-left:4px solid var(--gold);padding:6px 12px;margin:10px 0;background:#fffaf0;border-radius:0 10px 10px 0}
+.news .item b{color:var(--navy)}
+.news .meta{font-size:13px;color:var(--muted)}
+.news a{color:var(--blue)}
+
+/* meeting */
+.table{background:radial-gradient(ellipse at center,#8a5a35 0%,#6a4326 60%,#4e301b 100%);border-radius:120px;padding:22px 30px;margin:6px 0 16px;box-shadow:inset 0 0 0 6px rgba(255,255,255,.08),0 10px 20px rgba(0,0,0,.25);display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.seat{background:rgba(255,255,255,.95);border-radius:14px;padding:8px 10px;min-width:140px;max-width:180px;text-align:center;font-size:13px;line-height:1.25;border:2px solid transparent;transition:border-color .2s,transform .2s}
+.seat.talk{border-color:var(--gold);transform:translateY(-3px)}
+.seat .num{display:inline-block;background:var(--navy);color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;font-weight:700;font-size:12px}
+.seat b{display:block;color:var(--navy);margin-top:3px}
+.seat small{color:var(--muted)}
+.seat .you{background:var(--gold);color:#2b1e05;width:auto;border-radius:12px;padding:0 8px}
+.transcript{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;max-height:520px;overflow:auto}
+.line{display:flex;gap:10px;margin:10px 0}
+.line .av{flex:none;width:38px;height:38px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.line .bub{background:#f6f2e8;border-radius:4px 14px 14px 14px;padding:8px 12px;font-size:15.5px}
+.line .who{font-size:12.5px;font-weight:700;color:var(--navy);margin-bottom:2px;display:block}
+.line .who em{font-weight:600;color:var(--red);font-style:normal}
+.line.user{flex-direction:row-reverse}
+.line.user .av{background:var(--gold);color:#2b1e05}
+.line.user .bub{background:#e8f0ff;border-radius:14px 4px 14px 14px}
+.typing{font-size:13px;color:var(--muted);font-style:italic;margin:6px 0 0 48px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.quick button{background:#fff;border:1.5px solid var(--navy);color:var(--navy);border-radius:18px;padding:5px 12px;font-size:13.5px;font-weight:600}
+.quick button.on{background:var(--navy);color:#fff}
+.quick .wrapup{border-color:var(--gold);background:var(--gold);color:#2b1e05}
+.setup .seatrow{display:grid;grid-template-columns:44px 1fr 1.2fr;gap:10px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.setup .seatrow .num{background:var(--navy);color:#fff;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.setup select{width:100%;font:inherit;font-size:15px;padding:8px;border-radius:8px;border:1.5px solid #cfc6b3;background:#fff}
+.setup .pdesc{font-size:13px;color:var(--muted);margin-top:4px}
+.extras{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.extras label{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:6px 12px;font-size:14px;cursor:pointer}
+.extras input{margin-right:6px}
+
+/* waiting */
+.wait{background:var(--navy);color:#fff;border-radius:16px;padding:18px 20px;margin:14px 0;text-align:center}
+.wait .spin{width:34px;height:34px;border:4px solid rgba(255,255,255,.25);border-top-color:var(--gold2);border-radius:50%;margin:0 auto 10px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.wait .fact{color:var(--gold2);font-size:15px;min-height:44px}
+.note{font-size:13px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:24px;font-size:14px;z-index:99;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.foot{text-align:center;font-size:12.5px;color:#e9dcc8;margin-top:14px}
+
+@media (max-width:980px){.doors{grid-template-columns:repeat(2,minmax(0,1fr))}.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.who{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){.banner{grid-template-columns:repeat(4,minmax(0,1fr))}.hdr h1{font-size:32px}.choice,.two,.terms{grid-template-columns:1fr}.view{padding:18px 14px 22px}.setup .seatrow{grid-template-columns:36px 1fr}.setup .seatrow>div:last-child{grid-column:1/-1}.table{border-radius:28px;padding:14px}.seat{min-width:120px}.wb{border-width:9px;padding:12px 10px 22px}.wb table,.wb thead,.wb tbody,.wb tr,.wb td{display:block}.wb thead{display:none}.wb tr{border-bottom:2px dashed #bfbfbf;padding:6px 0}.wb td{border:0;padding:2px 4px}.wb td:before{font-family:"Permanent Marker",cursive;font-size:12px;margin-right:6px}.wb td:nth-child(2):before{content:"Does:";color:var(--blue)}.wb td:nth-child(3):before{content:"Matters:";color:var(--green)}.wb td:nth-child(4):before{content:"Consider:";color:var(--red)}.tchart{grid-template-columns:1fr}.tchart:before{display:none}}
+</style>
+</head>
+<body>
+<div class="wall" aria-hidden="true"></div>
+<div class="wrap">
+<div class="panel">
+ <div class="banner" id="banner" aria-hidden="true"></div>
+ <div class="hdr">
+  <span class="tag">LEARN...WOW!</span>
+  <h1>The Conference Room</h1>
+  <p class="sub">Size up business software with your AI leadership team</p>
+ </div>
+ <div class="controls" role="toolbar" aria-label="Controls">
+  <button type="button" id="cStop"><i class="ti ti-player-stop" aria-hidden="true"></i>Stop</button>
+  <button type="button" id="cPause"><i class="ti ti-player-pause" aria-hidden="true"></i>Pause</button>
+  <button type="button" id="cRestart"><i class="ti ti-refresh" aria-hidden="true"></i>Restart</button>
+  <button type="button" id="cClose"><i class="ti ti-x" aria-hidden="true"></i>Close</button>
+  <button type="button" id="cHome"><i class="ti ti-home" aria-hidden="true"></i>Back to Start</button>
+ </div>
+ <div class="view" id="view"></div>
+</div>
+<div class="foot">The Conference Room · Learn...Wow! from NuSpark Publishing · Unbiased: no ads, no sponsored picks, vendors shown only as alphabetical examples. AI can make mistakes, so double-check anything important.</div>
+</div>
+
+<script>
+const API='/api/room';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=s=>esc(s).replace(/&lt;b&gt;/g,'<b>').replace(/&lt;\/b&gt;/g,'</b>');
+const plain=s=>String(s==null?'':s).replace(/<\/?b>/g,'');
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+
+/* ---------- DATA ---------- */
+const DEPTS=[
+ {id:'finance',name:'Finance & Accounting',icon:'ti-calculator',blurb:'Books, bills, budgets and reporting',head:'Head of Finance',
+  cats:['Accounting','Accounts Payable','Expense Management','Invoicing & Billing','Budgeting & Forecasting','Financial Close & Audit','Tax','Financial Reporting']},
+ {id:'ops',name:'Operations & Supply Chain',icon:'ti-truck-delivery',blurb:'Inventory, orders and getting things out the door',head:'Head of Operations',
+  cats:['Inventory','ERP','Field Service','Procurement','Warehouse','Shipping & Logistics','Scheduling','Quality Control']},
+ {id:'hr',name:'HR & Payroll',icon:'ti-users',blurb:'Hiring, people records and paychecks',head:'HR Director',
+  cats:['HRIS','Recruiting (ATS)','Onboarding','Payroll','Time & Attendance','Performance Reviews','Learning (LMS)','Employee Engagement']},
+ {id:'benefits',name:'Employee Benefits',icon:'ti-heart-handshake',blurb:'Health plans, retirement, perks and leave',head:'Benefits Manager',
+  cats:['Benefits Administration','Health Plans','Retirement (401k)','Wellness','Perks & Discounts','Leave Management','Compliance (ACA/COBRA)','Employee Assistance Programs']},
+ {id:'it',name:'IT & Security',icon:'ti-shield-lock',blurb:'Keeping systems running and safe',head:'IT Director',tech:'Security Lead',
+  cats:['Cybersecurity','Password Management','Device Management','Backup & Recovery','IT Help Desk','Cloud Storage','Identity & Login (SSO)','Network Monitoring']},
+ {id:'sales',name:'Sales & CRM',icon:'ti-target-arrow',blurb:'Pipeline, deals and customer relationships',head:'Head of Sales',
+  cats:['CRM','Sales Engagement','Lead Data & Enrichment','Proposals & Quotes','E-Signature','Sales Analytics','Call Recording & Coaching','Commissions']},
+ {id:'marketing',name:'Marketing',icon:'ti-speakerphone',blurb:'Getting found, emails, ads and content',head:'Marketing Director',
+  cats:['Email Marketing','Marketing Automation','Social Media','SEO','Ads Management','Website & Landing Pages','Marketing Analytics','Content & Design']},
+ {id:'service',name:'Customer Service',icon:'ti-headset',blurb:'Support, chat and keeping customers happy',head:'Head of Customer Service',
+  cats:['Help Desk & Ticketing','Live Chat','Chatbots','Phone Systems','Knowledge Base','Customer Feedback & Surveys','Customer Success','Reviews & Reputation']},
+ {id:'collab',name:'Collaboration & Productivity',icon:'ti-messages',blurb:'Team chat, meetings, projects and files',head:'Chief Operating Officer',
+  cats:['Team Chat','Video Meetings','Project Management','Task & Work Management','Docs & Wikis','File Sharing','Online Whiteboards','Calendars & Scheduling']},
+ {id:'data',name:'Data & Analytics',icon:'ti-chart-pie',blurb:'Dashboards, reporting and customer data',head:'Head of Data & Analytics',
+  cats:['Business Intelligence','Data Warehouses','Reporting','Spreadsheets & Modeling','Data Integration','Forecasting','Customer Data Platforms','AI Assistants']}
+];
+const PERS={
+ 'Adaptable':'Quick to pivot and respond to change, keeping the team flexible when priorities shift.',
+ 'Analytical':'Grounded in data and metrics, and wants evidence behind every decision.',
+ 'Budget-Conscious':'Focused on cost-efficiency, preventing unnecessary spending and protecting the budget.',
+ 'Decisive':'Acts with confidence and moves the group from talk to action.',
+ 'Detail-Oriented':'Thorough, and catches the small but critical details others miss.',
+ 'Empathetic':'Thinks about the people affected: training, morale and whether staff will actually use it.',
+ 'Innovative':'Full of new ideas and likes creative, forward-looking options.',
+ 'Open-Minded':'Willing to explore different approaches and values other points of view.',
+ 'Opinionated':'Brings strong views and pushes the debate forward with conviction.',
+ 'Skeptical':'Always looking for proof and poking holes in assumptions.',
+ 'Traditionalist':'Favors tried-and-true methods and stability over risky change.',
+ 'Visionary':'Focused on long-term strategy and the bigger picture.'
+};
+const FACTS=[
+ 'SaaS stands for Software as a Service: you rent the software over the internet instead of installing it.',
+ 'A "seat" is software-speak for one user license.',
+ 'Most business software is priced per user, per month, often with cheaper rates for yearly contracts.',
+ 'An API is how two programs talk to each other and share data automatically.',
+ 'SSO (single sign-on) lets employees log in once to reach many apps.',
+ 'CRM stands for Customer Relationship Management.',
+ 'ERP stands for Enterprise Resource Planning: one system tying finance, inventory and operations together.',
+ '"Shelfware" is software a company pays for but barely uses.',
+ 'Integrations let your apps share data so nobody has to retype it.',
+ 'Data migration means moving your records from an old system into a new one.',
+ 'A sandbox is a practice copy of software where you can test without touching real data.',
+ 'Annual contracts can lower the monthly price, but they lock you in, so read the renewal terms.'
+];
+const BANNER=[
+ {t:'Sales pipeline',s:'<rect width="160" height="100" fill="#f4f6fb"/><rect x="8" y="8" width="144" height="12" rx="3" fill="#1d3157"/><g fill="#dfe6f3"><rect x="8" y="26" width="44" height="66" rx="4"/><rect x="58" y="26" width="44" height="66" rx="4"/><rect x="108" y="26" width="44" height="66" rx="4"/></g><g fill="#fff" stroke="#9fb2d6"><rect x="12" y="32" width="36" height="14" rx="3"/><rect x="12" y="50" width="36" height="14" rx="3"/><rect x="12" y="68" width="36" height="14" rx="3"/><rect x="62" y="32" width="36" height="14" rx="3"/><rect x="62" y="50" width="36" height="14" rx="3"/><rect x="112" y="32" width="36" height="14" rx="3"/></g><rect x="112" y="50" width="36" height="14" rx="3" fill="#c9f0d8" stroke="#2f8a57"/>'},
+ {t:'Payroll',s:'<rect width="160" height="100" fill="#f7f4ec"/><rect x="30" y="8" width="100" height="84" rx="4" fill="#fff" stroke="#cbbf9f"/><rect x="38" y="16" width="50" height="7" rx="2" fill="#1d3157"/><g fill="#d9d2bf"><rect x="38" y="30" width="60" height="5"/><rect x="38" y="40" width="50" height="5"/><rect x="38" y="50" width="56" height="5"/><rect x="38" y="60" width="44" height="5"/></g><g fill="#9b8d68"><rect x="104" y="30" width="18" height="5"/><rect x="104" y="40" width="18" height="5"/><rect x="104" y="50" width="18" height="5"/><rect x="104" y="60" width="18" height="5"/></g><rect x="38" y="74" width="84" height="10" rx="2" fill="#2f8a57"/><text x="80" y="82" font-size="8" font-family="Arial" font-weight="700" fill="#fff" text-anchor="middle">NET PAY</text>'},
+ {t:'Dashboards',s:'<rect width="160" height="100" fill="#f4f6fb"/><rect x="8" y="8" width="70" height="40" rx="4" fill="#fff" stroke="#c7d2e6"/><g fill="#2457a6"><rect x="16" y="30" width="8" height="12"/><rect x="28" y="22" width="8" height="20"/><rect x="40" y="26" width="8" height="16"/><rect x="52" y="16" width="8" height="26"/><rect x="64" y="20" width="8" height="22"/></g><rect x="84" y="8" width="68" height="40" rx="4" fill="#fff" stroke="#c7d2e6"/><circle cx="118" cy="28" r="14" fill="#e7c873"/><path d="M118 28 L118 14 A14 14 0 0 1 131 33Z" fill="#c9a24a"/><rect x="8" y="54" width="144" height="38" rx="4" fill="#fff" stroke="#c7d2e6"/><polyline points="14,84 34,74 54,78 74,64 94,68 114,58 146,62" fill="none" stroke="#2f8a57" stroke-width="3"/>'},
+ {t:'Team chat',s:'<rect width="160" height="100" fill="#f3f1f8"/><rect x="0" y="0" width="34" height="100" fill="#3b2f63"/><g fill="#7c6bb3"><rect x="6" y="10" width="22" height="6" rx="2"/><rect x="6" y="22" width="22" height="6" rx="2"/><rect x="6" y="34" width="22" height="6" rx="2"/></g><rect x="42" y="12" width="80" height="16" rx="8" fill="#fff" stroke="#d3cce6"/><rect x="66" y="34" width="86" height="16" rx="8" fill="#5b4aa8"/><rect x="42" y="56" width="70" height="16" rx="8" fill="#fff" stroke="#d3cce6"/><rect x="42" y="80" width="110" height="12" rx="6" fill="#fff" stroke="#bdb4d9"/>'},
+ {t:'Help desk',s:'<rect width="160" height="100" fill="#f4f8f6"/><rect x="8" y="8" width="144" height="12" rx="3" fill="#1d5c47"/><g><rect x="8" y="26" width="144" height="14" rx="3" fill="#fff" stroke="#cfe0d8"/><circle cx="18" cy="33" r="4" fill="#b8433a"/><rect x="28" y="30" width="80" height="6" rx="2" fill="#cfd9d4"/><rect x="8" y="44" width="144" height="14" rx="3" fill="#fff" stroke="#cfe0d8"/><circle cx="18" cy="51" r="4" fill="#e0a12f"/><rect x="28" y="48" width="70" height="6" rx="2" fill="#cfd9d4"/><rect x="8" y="62" width="144" height="14" rx="3" fill="#fff" stroke="#cfe0d8"/><circle cx="18" cy="69" r="4" fill="#2f8a57"/><rect x="28" y="66" width="90" height="6" rx="2" fill="#cfd9d4"/><rect x="8" y="80" width="144" height="14" rx="3" fill="#fff" stroke="#cfe0d8"/><circle cx="18" cy="87" r="4" fill="#2f8a57"/><rect x="28" y="84" width="60" height="6" rx="2" fill="#cfd9d4"/></g>'},
+ {t:'Security',s:'<rect width="160" height="100" fill="#eef2f8"/><path d="M80 10 L118 22 L118 50 Q118 76 80 92 Q42 76 42 50 L42 22Z" fill="#1d3157"/><path d="M80 18 L110 28 L110 50 Q110 70 80 84 Q50 70 50 50 L50 28Z" fill="#2457a6"/><path d="M66 50 L76 60 L96 40" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'},
+ {t:'Invoicing',s:'<rect width="160" height="100" fill="#f7f4ec"/><rect x="34" y="6" width="92" height="88" rx="4" fill="#fff" stroke="#cbbf9f"/><text x="44" y="22" font-size="11" font-family="Arial" font-weight="700" fill="#1d3157">INVOICE</text><g fill="#e3dccd"><rect x="44" y="30" width="72" height="5"/><rect x="44" y="40" width="72" height="5"/><rect x="44" y="50" width="72" height="5"/></g><rect x="78" y="62" width="38" height="10" rx="2" fill="#c9a24a"/><rect x="44" y="78" width="40" height="10" rx="5" fill="#2f8a57"/><text x="64" y="86" font-size="7" font-family="Arial" font-weight="700" fill="#fff" text-anchor="middle">PAID</text>'},
+ {t:'Scheduling',s:'<rect width="160" height="100" fill="#f4f6fb"/><rect x="10" y="8" width="140" height="84" rx="5" fill="#fff" stroke="#c7d2e6"/><rect x="10" y="8" width="140" height="14" rx="5" fill="#b8433a"/><g stroke="#e1e7f2"><line x1="30" y1="22" x2="30" y2="92"/><line x1="50" y1="22" x2="50" y2="92"/><line x1="70" y1="22" x2="70" y2="92"/><line x1="90" y1="22" x2="90" y2="92"/><line x1="110" y1="22" x2="110" y2="92"/><line x1="130" y1="22" x2="130" y2="92"/><line x1="10" y1="40" x2="150" y2="40"/><line x1="10" y1="58" x2="150" y2="58"/><line x1="10" y1="76" x2="150" y2="76"/></g><rect x="32" y="26" width="36" height="10" rx="2" fill="#2457a6"/><rect x="72" y="44" width="36" height="10" rx="2" fill="#2f8a57"/><rect x="112" y="62" width="36" height="10" rx="2" fill="#c9a24a"/><rect x="12" y="80" width="36" height="10" rx="2" fill="#5b4aa8"/>'}
+];
+
+/* ---------- STATE ---------- */
+const S={view:'home',dept:null,cat:null,learn:null,news:null,seats:[],history:[],situation:'',queue:[],paused:false,minutes:null,ctrl:null,revealT:null};
+
+/* ---------- API ---------- */
+async function api(body){
+ if(S.ctrl)S.ctrl.abort();
+ S.ctrl=new AbortController();
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:S.ctrl.signal});
+ let j={};try{j=await r.json()}catch(e){j={error:r.status===504?'That one took too long. Please press Try again.':'Something went wrong. Please press Try again.'}}
+ if(!r.ok&&!j.error)j.error='Something went wrong. Please press Try again.';
+ return j;
+}
+async function apiSide(body){ // runs alongside (does not cancel the main request)
+ try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return await r.json()}catch(e){return {error:'x'}}
+}
+
+/* ---------- WAITING BOX ---------- */
+let factT=null;
+function waitBox(msg){let i=Math.floor(Math.random()*FACTS.length);
+ clearInterval(factT);factT=setInterval(()=>{const f=document.querySelector('.wait .fact');if(!f){clearInterval(factT);return}i=(i+1)%FACTS.length;f.textContent='Did you know? '+FACTS[i]},6000);
+ return `<div class="wait" role="status"><div class="spin"></div><div><b>${esc(msg)}</b></div><div class="fact">Did you know? ${esc(FACTS[i])}</div></div>`}
+function errBox(msg,retry){return `<div class="card" style="border-color:#e8b9b2"><b style="color:var(--red)">${esc(msg)}</b><div class="row" style="margin-top:10px"><button class="btn" type="button" onclick="${retry}">Try again</button></div></div>`}
+
+/* ---------- TEXT BOXES (Speak, Erase, Clear) ---------- */
+function textBox(cfg){
+ const tag=cfg.multiline?`<textarea id="${cfg.id}" aria-label="${esc(cfg.label)}"></textarea>`:`<input type="text" id="${cfg.id}" aria-label="${esc(cfg.label)}">`;
+ return `<label class="lbl" for="${cfg.id}">${esc(cfg.label)}</label>${cfg.example?`<div class="example">${esc(cfg.example)}</div>`:''}${tag}
+ <div class="tools"><button type="button" data-mic="${cfg.id}"><i class="ti ti-microphone" aria-hidden="true"></i> Speak</button><button type="button" data-erase="${cfg.id}">Erase</button><button type="button" data-clear="${cfg.id}">Clear</button>${cfg.buttonText?`<button type="button" class="primary" data-submit="${cfg.id}">${esc(cfg.buttonText)}</button>`:''}</div>
+ <div class="wordbox hidden" id="${cfg.id}_words"></div><div class="err" id="${cfg.id}_err" aria-live="polite"></div>`;
+}
+const SUBMITS={};
+let rec=null,recTarget=null,recOn=false;
+function stopMic(){recOn=false;if(rec){try{rec.stop()}catch(e){}}document.querySelectorAll('[data-mic]').forEach(b=>b.innerHTML='<i class="ti ti-microphone" aria-hidden="true"></i> Speak')}
+function startMic(id){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast('Voice input is not supported in this browser.');return}
+ stopMic();recTarget=id;recOn=true;
+ rec=new SR();rec.continuous=true;rec.interimResults=false;rec.lang='en-US';
+ rec.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)t+=e.results[i][0].transcript}
+  if(t){const el=$(recTarget);if(el){el.value=(el.value?el.value.trim()+' ':'')+t.trim()}}};
+ rec.onend=()=>{if(recOn){try{rec.start()}catch(e){}}};
+ rec.onerror=e=>{if(e.error==='not-allowed'){recOn=false;toast('Microphone permission was blocked.')}};
+ try{rec.start()}catch(e){}
+ const b=document.querySelector(`[data-mic="${id}"]`);if(b)b.innerHTML='<i class="ti ti-microphone-off" aria-hidden="true"></i> Listening… tap to stop';
+}
+function words(id){return $(id).value.trim().split(/\s+/).filter(Boolean)}
+function drawWords(id){const w=words(id),box=$(id+'_words');box.innerHTML=w.map((x,i)=>`<button type="button" data-word="${id}" data-i="${i}">${esc(x)} ×</button>`).join('');return w.length}
+document.addEventListener('click',e=>{
+ const mic=e.target.closest('[data-mic]');if(mic){const id=mic.dataset.mic;if(recOn&&recTarget===id)stopMic();else startMic(id);return}
+ const er=e.target.closest('[data-erase]');if(er){const id=er.dataset.erase,box=$(id+'_words');
+  if(!box.classList.contains('hidden')){box.classList.add('hidden');er.textContent='Erase';return}
+  if(!drawWords(id)){toast('Nothing to erase yet.');return}
+  box.classList.remove('hidden');er.textContent='Done';return}
+ const wd=e.target.closest('[data-word]');if(wd){const id=wd.dataset.word;const w=words(id);w.splice(+wd.dataset.i,1);$(id).value=w.join(' ');
+  if(!drawWords(id)){$(id+'_words').classList.add('hidden');const b=document.querySelector(`[data-erase="${id}"]`);if(b)b.textContent='Erase'}return}
+ const cl=e.target.closest('[data-clear]');if(cl){const id=cl.dataset.clear;$(id).value='';$(id+'_err').textContent='';$(id+'_words').classList.add('hidden');const b=document.querySelector(`[data-erase="${id}"]`);if(b)b.textContent='Erase';return}
+ const sb=e.target.closest('[data-submit]');if(sb){stopMic();const id=sb.dataset.submit;const v=$(id).value.trim();
+  if(!v){$(id+'_err').textContent='Type or say something first.';return}
+  $(id+'_err').textContent='';SUBMITS[id]&&SUBMITS[id](v);return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type==='text'){const b=document.querySelector(`[data-submit="${e.target.id}"]`);if(b){e.preventDefault();b.click()}}});
+
+/* ---------- BANNER ---------- */
+$('banner').innerHTML=BANNER.map(b=>`<div class="btile"><svg viewBox="0 0 160 100" xmlns="http://www.w3.org/2000/svg">${b.s}</svg><span>${esc(b.t)}</span></div>`).join('');
+
+/* ---------- VIEWS ---------- */
+function setView(html){$('view').innerHTML=html;}
+function toTop(){const v=$('view');const y=v.getBoundingClientRect().top+window.scrollY-10;if(window.scrollY>y)window.scrollTo({top:y,behavior:'smooth'})}
+function crumbs(parts){return `<p class="crumbs">${parts.map(p=>p.go?`<button type="button" onclick="${p.go}">${esc(p.t)}</button>`:esc(p.t)).join(' › ')}</p>`}
+function deptOf(id){return DEPTS.find(d=>d.id===id)}
+
+function goHome(){stopAll();S.view='home';S.dept=null;S.cat=null;
+ setView(`<h2>Pick a department</h2><p class="lead">Walk into any department to learn its software in plain English, or hold a meeting where the department head, the CFO and IT size it up with you.</p>
+ <div class="doors">${DEPTS.map(d=>`<button type="button" class="door" data-dept="${d.id}"><i class="ti ${d.icon}" aria-hidden="true"></i><b>${esc(d.name)}</b><small>${esc(d.blurb)}</small></button>`).join('')}</div>`);
+ document.querySelectorAll('[data-dept]').forEach(b=>b.onclick=()=>openDept(b.dataset.dept));
+}
+function openDept(id){stopAll();const d=deptOf(id);S.view='dept';S.dept=id;S.cat=null;
+ setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name}])}
+ <h2><i class="ti ${d.icon}" style="color:var(--gold)" aria-hidden="true"></i> ${esc(d.name)}</h2>
+ <p class="lead">Pick a type of software. Then choose <b>Just Learn</b> or <b>Hold a Meeting</b>.</p>
+ <div class="cats">${d.cats.map(c=>`<button type="button" class="cat" data-cat="${esc(c)}"><b>${esc(c)}</b><small>Learn or meet →</small></button>`).join('')}</div>
+ <div class="card">${textBox({id:'ownCat',label:'Type any software category',example:'Example: fleet tracking, construction estimating, church management, dental practice software',buttonText:'Go'})}</div>`);
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>openCat(b.dataset.cat));
+ SUBMITS.ownCat=v=>openCat(v.slice(0,80));
+ toTop();
+}
+function openCat(cat){stopAll();const d=deptOf(S.dept);S.view='cat';S.cat=cat;S.learn=null;S.news=null;
+ setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:cat}])}
+ <h2>${esc(cat)}</h2><p class="lead">How would you like to dig in?</p>
+ <div class="choice">
+  <button type="button" id="goLearn"><i class="ti ti-book" aria-hidden="true"></i><b>Just Learn</b>What it is, how it works, why it makes a business more efficient, the whiteboard of key features, pluses and minuses, AI's role, what's new in the last 4 months, red flags, vendor questions and costs.</button>
+  <button type="button" id="goMeet"><i class="ti ti-presentation" aria-hidden="true"></i><b>Hold a Meeting</b>Sit down with the ${esc(d.head)}, the CFO and ${esc(d.tech||'the IT Lead')}. Give them personalities, run the meeting, and leave with Meeting Minutes.</button>
+ </div>`);
+ $('goLearn').onclick=openLearn;$('goMeet').onclick=openSetup;toTop();
+}
+
+/* ---------- JUST LEARN ---------- */
+async function openLearn(){stopAll();const d=deptOf(S.dept);S.view='learn';
+ setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:S.cat,go:`openCat(${JSON.stringify(S.cat).replace(/"/g,'&quot;')})`},{t:'Just Learn'}])}<div id="learnBody">${waitBox('Preparing the briefing on '+S.cat+'…')}</div>`);toTop();
+ const j=S.learn||await api({mode:'learn',dept:d.name,cat:S.cat}).catch(e=>({error:e.name==='AbortError'?null:'Something went wrong. Please press Try again.'}));
+ if(S.view!=='learn')return;
+ if(!j||(!j.error&&!j.name)){if(j&&j.error===null)return}
+ if(j.error){$('learnBody').innerHTML=errBox(j.error,'openLearn()');return}
+ S.learn=j;renderLearn();loadNews('newsBox');
+}
+function wbTable(rows,title){return `<div class="wb"><div class="wbt">${esc(title)}</div><table><thead><tr><th>Key feature</th><th>What it does</th><th>Why it matters</th><th>Things to consider</th></tr></thead><tbody>${(rows||[]).map(r=>`<tr class="${r.watch?'watch':''}"><td><span>${esc(r.feature)}</span>${r.watch?'<span class="watchnote">↑ watch this one</span>':''}</td><td>${esc(r.does)}</td><td>${esc(r.matters)}</td><td>${esc(r.consider)}</td></tr>`).join('')}</tbody></table></div>`}
+function tChart(p,m){return `<div class="wb"><div class="wbt">Pluses &amp; minuses</div><div class="tchart"><div><div class="th" style="color:var(--green)">+ Pluses</div><ul>${(p||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><div class="th" style="color:var(--red)">– Minuses</div><ul>${(m||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div><div class="wbnote">No scores or rankings, just the points to weigh for your business.</div></div>`}
+const ul=a=>`<ul class="nice">${(a||[]).map(x=>`<li>${safe(x)}</li>`).join('')}</ul>`;
+function renderLearn(){const L=S.learn;
+ $('learnBody').innerHTML=`<h2>${esc(L.name||S.cat)}</h2><p class="lead">${safe(L.oneLine)}</p>
+ <h3>What it is</h3><p>${safe(L.whatItIs)}</p>
+ <div class="terms">${(L.terms||[]).map(t=>`<div class="term"><b>${esc(t.term)}:</b> ${safe(t.plain)}</div>`).join('')}</div>
+ <h3>How it works</h3><p>${safe(L.howItWorks)}</p>
+ <h3>How it makes a business more efficient</h3>${ul(L.efficiency)}
+ <h3>Who needs it</h3><div class="who">${L.whoNeeds?`<div><b>Solo / very small</b>${safe(L.whoNeeds.solo)}</div><div><b>10–50 people</b>${safe(L.whoNeeds.small)}</div><div><b>50–500 people</b>${safe(L.whoNeeds.mid)}</div><div><b>Large companies</b>${safe(L.whoNeeds.enterprise)}</div>`:''}</div>
+ ${wbTable(L.whiteboard,'Key features & things to consider')}
+ ${tChart(L.pluses,L.minuses)}
+ <h3>Sample reasons to buy</h3>${(L.reasonsToBuy||[]).map(x=>`<div class="quote">"${esc(plain(x))}"</div>`).join('')}
+ <h3>Already have one? Upgrade or stay</h3>
+ <div class="two"><div class="card"><b>Signs you've outgrown it</b>${ul(L.upgrade&&L.upgrade.signs)}</div><div class="card"><b>What switching can gain</b>${ul(L.upgrade&&L.upgrade.gains)}</div></div>
+ <div class="card"><b>What switching costs</b>${ul(L.upgrade&&L.upgrade.costs)}<p style="margin:6px 0 0"><b>When staying put is smarter:</b> ${safe(L.upgrade&&L.upgrade.stayPut)}</p></div>
+ <h3>AI's role</h3><div class="card"><p style="margin-top:0"><b>What AI really does here today:</b> ${safe(L.ai&&L.ai.today)}</p><p><b>Real vs. hype:</b> ${safe(L.ai&&L.ai.realVsHype)}</p><b>Ask vendors about their AI</b>${ul(L.ai&&L.ai.askAbout)}</div>
+ <h3>What's new in the last 4 months</h3><div class="news" id="newsBox">${waitBox('Checking the latest news…')}</div>
+ <div class="two"><div><h3>Red flags</h3>${ul(L.redFlags)}</div><div><h3>Questions to ask vendors</h3>${ul(L.vendorQuestions)}</div></div>
+ <h3>What it costs</h3><div class="card"><p style="margin-top:0">${safe(L.costs&&L.costs.models)}</p><p>${safe(L.costs&&L.costs.ranges)}</p><b>Hidden costs to watch for</b>${ul(L.costs&&L.costs.hidden)}<p class="note">Prices change often and vary by vendor and company size. Always confirm current pricing with vendors.</p></div>
+ <h3>How it connects to the rest of your software</h3><p>${safe(L.connects)}</p>
+ <h3>Example products</h3><p>${(L.examples||[]).slice().sort((a,b)=>a.localeCompare(b)).map(esc).join(' · ')}</p><p class="note">Listed alphabetically as examples only. Not rankings, not endorsements, and nobody paid to be here.</p>
+ <div class="card">${textBox({id:'askL',label:'Ask a follow-up question',example:'Example: What if we only have 12 employees? How long does setup usually take?',multiline:true,buttonText:'Ask'})}<div id="askLOut"></div></div>
+ <div class="row" style="margin-top:14px"><button type="button" class="btn gold" id="lMeet"><i class="ti ti-presentation" aria-hidden="true"></i> Hold a meeting on this</button><button type="button" class="btn ghost" id="lCopy"><i class="ti ti-copy" aria-hidden="true"></i> Copy for another AI</button></div>
+ <p class="note" style="margin-top:10px">AI can make mistakes. Double-check anything important before you decide${L._date?'. Written '+esc(L._date):''}.</p>`;
+ $('lMeet').onclick=openSetup;$('lCopy').onclick=()=>copyText(learnText());
+ SUBMITS.askL=v=>askFollow(v,'askLOut',learnText().slice(0,2400));
+}
+async function loadNews(boxId){const box=$(boxId);if(!box)return;
+ const j=S.news||await apiSide({mode:'news',dept:(deptOf(S.dept)||{}).name,cat:S.cat});
+ S.news=j;const b=$(boxId);if(!b)return;
+ if(j.error||!j.items){b.innerHTML='<p class="note">The news briefing could not load right now.</p>';return}
+ if(!j.items.length){b.innerHTML=`<p class="note">${esc(j.note||'No major news for this category turned up in the last 4 months.')}</p>`;return}
+ b.innerHTML=(j.trend?`<p><b>The big picture:</b> ${safe(j.trend)}</p>`:'')+j.items.map(i=>`<div class="item"><b>${esc(i.headline)}</b><div>${safe(i.what)} ${i.why?'<i>'+safe(i.why)+'</i>':''}</div><div class="meta">${esc(i.source)} · ${esc(i.date)} · <a href="${esc(i.link)}" target="_blank" rel="noopener nofollow">Read the story</a></div></div>`).join('')+`<p class="note">From a live news search${j.window?' covering '+esc(j.window):''}. Summaries by AI; read the original stories for full details.</p>`;
+}
+async function askFollow(q,outId,context){const o=$(outId);o.innerHTML=waitBox('Thinking it through…');
+ const j=await apiSide({mode:'ask',dept:(deptOf(S.dept)||{}).name,cat:S.cat,question:q,context});
+ const box=$(outId);if(!box)return;
+ if(j.error){box.innerHTML=`<p class="err">${esc(j.error==='x'?'Something went wrong. Please try again.':j.error)}</p>`;return}
+ box.innerHTML=`<div class="card" style="background:#f7f9ff"><b>Q: ${esc(q)}</b>${String(j.answer||'').split(/\n\n+/).map(p=>`<p>${safe(p)}</p>`).join('')}</div>`;
+}
+function learnText(){const L=S.learn||{};const li=a=>(a||[]).map(x=>'- '+plain(x)).join('\n');
+ return `Review, double-check, and add relevant images. This is a Learn...Wow! Conference Room briefing on ${L.name||S.cat} business software.\n\n${plain(L.oneLine)}\n\nWHAT IT IS\n${plain(L.whatItIs)}\n\nHOW IT WORKS\n${plain(L.howItWorks)}\n\nKEY TERMS\n${(L.terms||[]).map(t=>'- '+t.term+': '+plain(t.plain)).join('\n')}\n\nEFFICIENCY\n${li(L.efficiency)}\n\nKEY FEATURES & CONSIDERATIONS\n${(L.whiteboard||[]).map(r=>`- ${r.feature}: ${r.does}. Why it matters: ${r.matters}. Consider: ${r.consider}`).join('\n')}\n\nPLUSES\n${li(L.pluses)}\n\nMINUSES\n${li(L.minuses)}\n\nREASONS TO BUY\n${li(L.reasonsToBuy)}\n\nUPGRADE OR STAY\nSigns: \n${li(L.upgrade&&L.upgrade.signs)}\nGains:\n${li(L.upgrade&&L.upgrade.gains)}\nSwitching costs:\n${li(L.upgrade&&L.upgrade.costs)}\nWhen to stay: ${plain(L.upgrade&&L.upgrade.stayPut)}\n\nAI'S ROLE\n${plain(L.ai&&L.ai.today)} ${plain(L.ai&&L.ai.realVsHype)}\n${li(L.ai&&L.ai.askAbout)}\n\nRED FLAGS\n${li(L.redFlags)}\n\nQUESTIONS TO ASK VENDORS\n${li(L.vendorQuestions)}\n\nCOSTS\n${plain(L.costs&&L.costs.models)} ${plain(L.costs&&L.costs.ranges)}\n${li(L.costs&&L.costs.hidden)}\n\nCONNECTS WITH\n${plain(L.connects)}\n\nEXAMPLE PRODUCTS (alphabetical, not ranked)\n${(L.examples||[]).slice().sort().join(', ')}\n\nSource: The Conference Room at NuSparkLearnWow.com`}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into ChatGPT, Gemini or any AI for another look.')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copied.')}catch(x){toast('Copy did not work in this browser.')}a.remove()}}
+
+/* ---------- MEETING SETUP ---------- */
+function defaultSeats(){const d=deptOf(S.dept);return [{n:1,role:d.head},{n:2,role:'Chief Financial Officer (CFO)'},{n:3,role:d.tech||'IT Lead'}]}
+function extraRoles(){const d=deptOf(S.dept);const r=['Intern','CEO','Frontline Employee (uses it every day)'];r.push(d.id==='sales'?'HR Director':'Head of Sales');return r}
+function persSelect(id,val){return `<select id="${id}" aria-label="Personality">${Object.keys(PERS).map(p=>`<option${p===val?' selected':''}>${p}</option>`).join('')}</select><div class="pdesc" id="${id}_d">${esc(PERS[val])}</div>`}
+function openSetup(){stopAll();const d=deptOf(S.dept);S.view='setup';
+ const keys=Object.keys(PERS);const pick=()=>keys[Math.floor(Math.random()*keys.length)];
+ const seats=S.seats.length&&S.seats[0].role===d.head?S.seats:defaultSeats().map((s,i)=>Object.assign(s,{pers:['Visionary','Budget-Conscious','Skeptical'][i]}));
+ const extrasOn=new Set(seats.slice(3).map(s=>s.role));
+ setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:S.cat,go:`openCat(${JSON.stringify(S.cat).replace(/"/g,'&quot;')})`},{t:'Set the table'}])}
+ <div class="setup"><h2>Set the table</h2><p class="lead">Meeting topic: <b>${esc(S.cat)}</b>. Give each person a personality, or tap Surprise Me.</p>
+ <div id="seatRows"></div>
+ <b style="color:var(--navy)">Add more seats (optional)</b>
+ <div class="extras">${extraRoles().map((r,i)=>`<label><input type="checkbox" data-extra="${esc(r)}"${extrasOn.has(r)?' checked':''}>${esc(r)}</label>`).join('')}</div>
+ <p class="note">Tip: the Intern asks the basic questions out loud, like what it does and why it makes the company faster, so it's a great seat for beginners.</p>
+ <div class="card">${textBox({id:'sit',label:'Your company or situation (optional)',example:'Example: 25-person accounting firm, using spreadsheets today, budget is tight'})}</div>
+ <div class="row"><button type="button" class="btn ghost" id="surprise"><i class="ti ti-dice-5" aria-hidden="true"></i> Surprise Me</button><button type="button" class="btn gold" id="startMeet"><i class="ti ti-player-play" aria-hidden="true"></i> Start the meeting</button></div></div>`);
+ if(S.situation)$('sit').value=S.situation;
+ let cur=seats.map(s=>Object.assign({},s));
+ const draw=()=>{$('seatRows').innerHTML=cur.map((s,i)=>`<div class="seatrow"><div class="num">${s.n}</div><div><b>${esc(s.role)}</b>${s.n===2?'<div class="note">Always at the table</div>':''}</div><div>${persSelect('p'+i,s.pers||'Analytical')}</div></div>`).join('');
+  cur.forEach((s,i)=>{$('p'+i).onchange=e=>{s.pers=e.target.value;$('p'+i+'_d').textContent=PERS[s.pers]}})};
+ const sync=()=>{const base=cur.slice(0,3);const ex=[...document.querySelectorAll('[data-extra]')].filter(c=>c.checked).map(c=>c.dataset.extra);
+  cur=base.concat(ex.map((r,k)=>{const old=cur.find(s=>s.role===r);return {n:4+k,role:r,pers:old?old.pers:(r==='Intern'?'Open-Minded':pick())}}));draw()};
+ document.querySelectorAll('[data-extra]').forEach(c=>c.onchange=sync);
+ sync();
+ $('surprise').onclick=()=>{cur.forEach(s=>s.pers=pick());draw();toast('Personalities shuffled.')};
+ $('startMeet').onclick=()=>{stopMic();S.seats=cur.map(s=>({n:s.n,role:s.role,pers:s.pers}));S.situation=$('sit').value.trim().slice(0,300);startMeeting()};
+ toTop();
+}
+
+/* ---------- MEETING ---------- */
+function initials(role){const r=role.replace(/\(.*?\)/g,'').trim();if(/CFO/.test(role))return 'CFO';if(/^CEO/.test(r))return 'CEO';return r.split(/\s+/).filter(w=>/^[A-Z]/.test(w)).slice(0,2).map(w=>w[0]).join('')||'?'}
+function seatBy(n){return S.seats.find(s=>s.n===+n)}
+function startMeeting(){stopAll();const d=deptOf(S.dept);S.view='meet';S.history=[];S.minutes=null;
+ setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:S.cat,go:`openCat(${JSON.stringify(S.cat).replace(/"/g,'&quot;')})`},{t:'Meeting'}])}
+ <h2>Meeting: ${esc(S.cat)}</h2><p class="lead" style="margin-bottom:8px">You run the meeting. Talk to everyone, or tap a number to put one person on the spot.</p>
+ <div class="table" id="tbl">${S.seats.map(s=>`<div class="seat" id="seat${s.n}"><span class="num">${s.n}</span><b>${esc(s.role)}</b><small>${esc(s.pers)}</small></div>`).join('')}<div class="seat"><span class="num you">You</span><b>You</b><small>Running the meeting</small></div></div>
+ <div class="transcript" id="tr" aria-live="polite"></div><div class="typing" id="typing"></div>
+ <div class="quick" id="quick"><button type="button" data-target="" class="on">Everyone</button>${S.seats.map(s=>`<button type="button" data-target="${s.n}">No. ${s.n}</button>`).join('')}<button type="button" id="qWb"><i class="ti ti-chalkboard" aria-hidden="true"></i> Go to the whiteboard</button><button type="button" class="wrapup" id="qWrap"><i class="ti ti-file-text" aria-hidden="true"></i> Wrap up: Meeting Minutes</button></div>
+ <div class="card">${textBox({id:'say',label:'Say something to the room',example:'Example: CFO, what would this really cost us in year one? Or: Intern, what questions do you have?',multiline:true,buttonText:'Send'})}</div>`);
+ let target='';
+ document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-target]').forEach(x=>x.classList.remove('on'));b.classList.add('on');target=b.dataset.target});
+ SUBMITS.say=v=>{if(S.queue.length||S.busy){toast('Let them finish their point first.');return}$('say').value='';const t=target?`No. ${target} (${seatBy(target).role})`:'';addLine({who:'user',text:v});turn({turn:'say',say:v,target:t})};
+ $('qWb').onclick=whiteboardInMeeting;
+ $('qWrap').onclick=wrapUp;
+ toTop();openMeeting();
+}
+async function openMeeting(){S.busy=true;$('typing').textContent='Everyone is taking their seats…';
+ if(!S.news)S.news=await apiSide({mode:'news',dept:deptOf(S.dept).name,cat:S.cat});
+ if(S.view!=='meet')return;
+ const news=(S.news&&S.news.items)||[];
+ turn({turn:'open',news});
+}
+async function turn(extra){if(S.view!=='meet')return;S.busy=true;
+ const who=extra.target?extra.target.replace(/\s*\(.*/,''):'The room';$('typing').textContent=(extra.turn==='open'?'The meeting is starting':who+' is thinking')+'…';
+ let j;try{j=await api(Object.assign({mode:'meet',dept:deptOf(S.dept).name,cat:S.cat,seats:S.seats,history:S.history,situation:S.situation},extra))}catch(e){if(e.name==='AbortError'){S.busy=false;return}j={error:'Something went wrong. Please press Try again.'}}
+ if(S.view!=='meet')return;
+ S.busy=false;
+ if(j.error){$('typing').innerHTML=`<span class="err">${esc(j.error)}</span> <button type="button" class="btn ghost" style="padding:4px 12px" id="retryTurn">Try again</button>`;$('retryTurn').onclick=()=>turn(extra);return}
+ $('typing').textContent='';
+ S.queue.push(...j.lines);reveal();
+}
+function reveal(){clearTimeout(S.revealT);if(S.paused||!S.queue.length){if(!S.queue.length)document.querySelectorAll('.seat.talk').forEach(x=>x.classList.remove('talk'));return}
+ const l=S.queue.shift();const s=seatBy(l.n);if(!s){reveal();return}
+ $('typing').textContent=`${s.role} is speaking…`;
+ S.revealT=setTimeout(()=>{if(S.view!=='meet')return;$('typing').textContent='';addLine({who:'seat',n:l.n,text:l.text,interrupt:l.interrupt});S.revealT=setTimeout(reveal,700)},900+Math.min(1800,l.text.length*6));
+}
+function addLine(h){S.history.push({who:h.who,n:h.n,text:h.text});const tr=$('tr');if(!tr)return;
+ document.querySelectorAll('.seat.talk').forEach(x=>x.classList.remove('talk'));
+ if(h.who==='user'){tr.insertAdjacentHTML('beforeend',`<div class="line user"><div class="av">You</div><div class="bub"><span class="who">You</span>${esc(h.text)}</div></div>`)}
+ else{const s=seatBy(h.n);const st=$('seat'+h.n);if(st)st.classList.add('talk');
+  tr.insertAdjacentHTML('beforeend',`<div class="line"><div class="av">${esc(initials(s.role))}</div><div class="bub"><span class="who">No. ${s.n} · ${esc(s.role)}${h.interrupt?' <em>(jumping in)</em>':''}</span>${safe(h.text)}</div></div>`)}
+ tr.scrollTop=tr.scrollHeight;
+}
+async function whiteboardInMeeting(){if(S.busy||S.queue.length){toast('Let them finish their point first.');return}
+ addLine({who:'user',text:'Let’s go to the whiteboard.'});
+ $('typing').textContent='The whiteboard is being drawn…';S.busy=true;
+ if(!S.learn){const j=await apiSide({mode:'learn',dept:deptOf(S.dept).name,cat:S.cat});if(!j.error&&j.name)S.learn=j}
+ S.busy=false;if(S.view!=='meet')return;
+ if(S.learn&&S.learn.whiteboard){$('tr').insertAdjacentHTML('beforeend',wbTable(S.learn.whiteboard,'Key features & things to consider')+tChart(S.learn.pluses,S.learn.minuses));$('tr').scrollTop=$('tr').scrollHeight}
+ turn({turn:'whiteboard'});
+}
+
+/* ---------- MINUTES ---------- */
+async function wrapUp(){if(S.history.filter(h=>h.who==='seat').length<3){toast('Hold the meeting a little longer first.');return}
+ stopReveal();S.view='minutes';const d=deptOf(S.dept);const hist=S.history.slice();
+ setView(`${crumbs([{t:'All departments',go:'goHome()'},{t:d.name,go:`openDept('${d.id}')`},{t:S.cat,go:`openCat(${JSON.stringify(S.cat).replace(/"/g,'&quot;')})`},{t:'Meeting Minutes'}])}<div id="minBody">${waitBox('Writing up the meeting minutes…')}</div>`);toTop();
+ const j=await api({mode:'minutes',dept:d.name,cat:S.cat,seats:S.seats,history:hist}).catch(e=>({error:e.name==='AbortError'?null:'Something went wrong. Please press Try again.'}));
+ if(S.view!=='minutes'||!j||j.error===null)return;
+ if(j.error){$('minBody').innerHTML=errBox(j.error,'wrapUp()');return}
+ S.minutes=j;const M=j;
+ $('minBody').innerHTML=`<div class="card" style="border-top:6px solid var(--gold)"><span class="plaque">MEETING MINUTES</span><h2 style="margin-top:8px">${esc(S.cat)}</h2><p class="note">${esc(d.name)} · ${esc(M._date||'')} · Attending: ${S.seats.map(s=>`No. ${s.n} ${esc(s.role)} (${esc(s.pers)})`).join(', ')}, and you</p>
+ <h3>Summary</h3><p>${safe(M.summary)}</p><h3>Where we landed</h3><p>${safe(M.decision)}</p></div>
+ ${wbTable(M.whiteboard,'Key features & things to consider')}${tChart(M.pluses,M.minuses)}
+ <div class="two"><div class="card"><b>The CFO's view</b><p>${safe(M.cfo)}</p></div><div class="card"><b>The IT view</b><p>${safe(M.it)}</p></div></div>
+ <div class="card"><b>AI notes</b><p>${safe(M.aiNotes)}</p></div>
+ <div class="two"><div><h3>Red flags</h3>${ul(M.redFlags)}</div><div><h3>Questions to ask vendors</h3>${ul(M.vendorQuestions)}</div></div>
+ <div class="two"><div><h3>Decision checklist</h3><ul class="nice">${(M.checklist||[]).map(x=>`<li>☐ ${safe(x)}</li>`).join('')}</ul></div><div><h3>Next steps</h3>${ul(M.nextSteps)}</div></div>
+ <div class="card">${textBox({id:'askM',label:'Ask a follow-up question about the meeting',example:'Example: Which of these questions matters most for a company our size?',multiline:true,buttonText:'Ask'})}<div id="askMOut"></div></div>
+ <div class="row"><button type="button" class="btn ghost" id="mCopy"><i class="ti ti-copy" aria-hidden="true"></i> Copy for another AI</button><button type="button" class="btn ghost" id="mBack"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Back to the meeting</button><button type="button" class="btn gold" id="mLearn"><i class="ti ti-book" aria-hidden="true"></i> Just Learn this category</button></div>
+ <p class="note" style="margin-top:10px">AI can make mistakes. Double-check anything important before you decide.</p>`;
+ $('mCopy').onclick=()=>copyText(minutesText());$('mLearn').onclick=openLearn;
+ $('mBack').onclick=()=>{const h=S.history.slice();startMeetingResume(h)};
+ SUBMITS.askM=v=>askFollow(v,'askMOut',minutesText().slice(0,2400));
+}
+function startMeetingResume(h){const keep=h;startMeeting();clearTimeout(S.revealT);if(S.ctrl)S.ctrl.abort();S.busy=false;$('typing').textContent='';S.history=[];keep.forEach(x=>addLine(x))}
+function minutesText(){const M=S.minutes||{};const li=a=>(a||[]).map(x=>'- '+plain(x)).join('\n');
+ return `Review, double-check, and add relevant images. These are meeting minutes from a Learn...Wow! Conference Room meeting about ${S.cat} business software.\n\nATTENDING: ${S.seats.map(s=>s.role+' ('+s.pers+')').join(', ')}\n\nSUMMARY\n${plain(M.summary)}\n\nWHERE WE LANDED\n${plain(M.decision)}\n\nKEY FEATURES & CONSIDERATIONS\n${(M.whiteboard||[]).map(r=>`- ${r.feature}: ${r.does}. Why it matters: ${r.matters}. Consider: ${r.consider}`).join('\n')}\n\nPLUSES\n${li(M.pluses)}\n\nMINUSES\n${li(M.minuses)}\n\nCFO VIEW\n${plain(M.cfo)}\n\nIT VIEW\n${plain(M.it)}\n\nAI NOTES\n${plain(M.aiNotes)}\n\nRED FLAGS\n${li(M.redFlags)}\n\nQUESTIONS TO ASK VENDORS\n${li(M.vendorQuestions)}\n\nDECISION CHECKLIST\n${li(M.checklist)}\n\nNEXT STEPS\n${li(M.nextSteps)}\n\nSource: The Conference Room at NuSparkLearnWow.com`}
+
+/* ---------- CONTROLS ---------- */
+function stopReveal(){clearTimeout(S.revealT);S.queue=[];S.paused=false;$('cPause').innerHTML='<i class="ti ti-player-pause" aria-hidden="true"></i>Pause'}
+function stopAll(){stopMic();stopReveal();if(S.ctrl){S.ctrl.abort();S.ctrl=null}S.busy=false;clearInterval(factT)}
+$('cStop').onclick=()=>{const had=S.busy||S.queue.length;stopAll();const t=$('typing');if(t)t.textContent='';document.querySelectorAll('.wait').forEach(w=>w.outerHTML='<p class="note">Stopped. Press Restart to try again.</p>');toast(had?'Stopped.':'Nothing running right now.')};
+$('cPause').onclick=()=>{if(S.view!=='meet'){toast('Pause works during a meeting.');return}S.paused=!S.paused;$('cPause').innerHTML=S.paused?'<i class="ti ti-player-play" aria-hidden="true"></i>Resume':'<i class="ti ti-player-pause" aria-hidden="true"></i>Pause';if(!S.paused)reveal();else{clearTimeout(S.revealT);$('typing').textContent='Paused. Press Resume to continue.'}};
+$('cRestart').onclick=()=>{const v=S.view;if(v==='learn')openLearn();else if(v==='meet')startMeeting();else if(v==='minutes')wrapUp();else if(v==='setup')openSetup();else if(v==='cat')openCat(S.cat);else if(v==='dept')openDept(S.dept);else goHome()};
+$('cClose').onclick=()=>{const v=S.view;if(v==='learn'||v==='setup'||v==='meet'||v==='minutes')openCat(S.cat);else if(v==='cat')openDept(S.dept);else goHome()};
+$('cHome').onclick=()=>{S.seats=[];S.situation='';goHome();window.scrollTo({top:0,behavior:'smooth'})};
+
+/* deep link: ?dept=hr&cat=Payroll */
+(function(){const p=new URLSearchParams(location.search);const d=p.get('dept'),c=p.get('cat');if(d&&deptOf(d)){S.dept=d;if(c)openCat(c.slice(0,80));else openDept(d)}else goHome()})();
+</script>
+</body>
+</html>
