@@ -1,5 +1,5 @@
 // The Conference Room — AI helper (Learn...Wow!)
-// Modes: find (search box: sorts a software name or type into a department and category), learn (Just Learn write-up), product (sizing up one specific software), news (last 4 months), meet (one meeting turn), minutes (meeting minutes), ask (follow-up question)
+// Modes: needs (top 3 reasons -> which types of software fit), fit (your reasons vs. a category or product), find (search box: sorts a software name or type into a department and category), learn (Just Learn write-up), product (sizing up one specific software), news (last 4 months), meet (one meeting turn), minutes (meeting minutes), ask (follow-up question)
 // Needs in Vercel Environment Variables: ANTHROPIC_API_KEY (required), SERPER_API_KEY (for the news briefing).
 // Saving: connect the learnwow-usage Upstash database (adds KV_REST_API_URL and KV_REST_API_TOKEN).
 // Just Learn write-ups are saved for 30 days and news briefings for 1 day, so repeat visits cost nothing.
@@ -77,6 +77,24 @@ async function callJSON(model, system, user, maxTokens) {
 }
 
 
+
+
+// ---------- Top 3 reasons ----------
+const NEEDS_SYSTEM = `${VOICE}
+
+A business owner does not know what kind of software they need. They gave up to 3 reasons for buying. Using the list of departments and categories, suggest the types of software that would address those reasons.
+
+Reply with ONLY a JSON object:
+{"summary":"1-2 sentences in plain English restating what they need, warmly","options":[{"dept":"department id from the list","cat":"exact category name from the list, or a short new category name in Title Case if none fits","why":"1 sentence: which of their reasons it answers and how"}],"note":"1 sentence, optional: e.g. one tool may cover several reasons, or start with the most urgent one"}
+Give 2 to 4 options, most relevant first. If the reasons are not about business software at all, return options [] and a friendly note.`;
+
+const FIT_SYSTEM = `${VOICE}
+
+The user gave their top reasons for buying software. Show how the software answers each reason. If a specific product is named, judge that product from widely known public information: verdict is exactly one of "Covers it", "Partly", "Check in a demo" (use "Check in a demo" when unsure). If no product is named, describe what to look for in this category and set verdict to "".
+
+Reply with ONLY a JSON object:
+{"rows":[{"reason":"the user's reason, lightly cleaned up","verdict":"","how":"1-2 sentences: the features or capabilities that answer this reason","verify":"1 sentence: what to check in a demo or ask the vendor"}],"tip":"1 sentence: the most important thing to keep in mind across their reasons"}
+One row per reason, in the same order. Never score, rank or say "best".`;
 
 // ---------- Search box ----------
 const FIND_SYSTEM = `You sort a search into The Conference Room, a tool about business software. The user typed either a specific software product name (like QuickBooks, Slack, Gusto) or a type of software (like fleet tracking). You are given the list of departments and their software categories.
@@ -226,8 +244,11 @@ You write the Meeting Minutes for a Conference Room meeting about one business s
  "redFlags":["red flag"],
  "vendorQuestions":["question to ask vendors"],
  "checklist":["decision checklist item, short"],
- "nextSteps":["concrete next step"]
+ "nextSteps":["concrete next step"],
+ "reasonsRecap":[{"reason":"","verdict":"","note":"what was said about it and what to verify"}],
+ "recommendedType":""
 }
+Only fill reasonsRecap when the user's reasons are given (one row each; verdict "Covers it", "Partly" or "Check in a demo" when a product was discussed, otherwise ""). Only fill recommendedType in a DECIDING meeting: the type of software the discussion points to (one of the options), else "".
 Counts: whiteboard 8 rows (one "watch": true), pluses 6, minuses 6, redFlags 6, vendorQuestions 8, checklist 8, nextSteps 4.`;
 
 const ASK_SYSTEM = `${VOICE}
@@ -244,7 +265,7 @@ module.exports = async (req, res) => {
   body = body || {};
   const mode = body.mode;
   const dept = clip(body.dept, 60), cat = clip(body.cat, 80).trim();
-  if (!cat && mode !== 'ping' && mode !== 'find') { res.status(400).json({ error: 'Pick a software category first.' }); return; }
+  if (!cat && mode !== 'ping' && mode !== 'find' && mode !== 'needs') { res.status(400).json({ error: 'Pick a software category first.' }); return; }
   try {
     if (mode === 'learn') {
       const key = `${PFX}learn:${norm(cat)}`;
@@ -255,6 +276,34 @@ module.exports = async (req, res) => {
       if (out.error) { res.json({ error: clip(out.error, 400), notSoftware: true }); return; }
       out._date = today();
       await kvSet(key, out, 30 * 86400);
+      res.json(out); return;
+    }
+    if (mode === 'needs' || mode === 'fit') {
+      const reasons = (Array.isArray(body.reasons) ? body.reasons : []).map(r => clip(r, 160).trim()).filter(Boolean).slice(0, 3);
+      if (!reasons.length) { res.status(400).json({ error: 'Type at least one reason first.' }); return; }
+      const list = reasons.map((r, i) => `${i + 1}. ${r}`).join('\n');
+      if (mode === 'needs') {
+        const depts = (Array.isArray(body.depts) ? body.depts : []).slice(0, 12).map(d => ({ id: clip(d.id, 20), name: clip(d.name, 60), cats: (Array.isArray(d.cats) ? d.cats : []).slice(0, 12).map(c => clip(c, 60)) }));
+        const ids = new Set(depts.map(d => d.id));
+        const key = `${PFX}needs:${norm(reasons.join(' '))}`;
+        const saved = await kvGet(key);
+        if (saved) { res.json(Object.assign(saved, { _saved: true })); return; }
+        const lim = await overLimit(req, body, 'needs'); if (lim) { res.status(429).json({ error: lim }); return; }
+        const out = await callJSON(FAST_MODEL, NEEDS_SYSTEM, `Departments and categories (JSON):\n${JSON.stringify(depts)}\n\nTheir reasons for buying:\n${list}`, 1500);
+        out.options = (Array.isArray(out.options) ? out.options : []).filter(o => o && ids.has(o.dept) && o.cat).slice(0, 4).map(o => ({ dept: o.dept, cat: clip(o.cat, 80), why: clip(o.why, 240) }));
+        out.summary = clip(out.summary, 400); out.note = clip(out.note, 300);
+        if (out.options.length) await kvSet(key, out, 30 * 86400);
+        res.json(out); return;
+      }
+      const product = clip(body.product, 80).trim();
+      const key = `${PFX}fit:${norm(cat)}:${norm(product)}:${norm(reasons.join(' '))}`;
+      const saved = await kvGet(key);
+      if (saved) { res.json(Object.assign(saved, { _saved: true })); return; }
+      const lim = await overLimit(req, body, 'fit'); if (lim) { res.status(429).json({ error: lim }); return; }
+      const out = await callJSON(FAST_MODEL, FIT_SYSTEM, `Software category: ${cat}\nSpecific software: ${product || 'none named'}\nTheir reasons for buying:\n${list}`, 2000);
+      out.rows = (Array.isArray(out.rows) ? out.rows : []).slice(0, 3).map(r => ({ reason: clip(r.reason, 160), verdict: product ? (['Covers it', 'Partly', 'Check in a demo'].includes(r.verdict) ? r.verdict : 'Check in a demo') : '', how: clip(r.how, 400), verify: clip(r.verify, 300) }));
+      out.tip = clip(out.tip, 300);
+      await kvSet(key, out, 7 * 86400);
       res.json(out); return;
     }
     if (mode === 'find') {
@@ -315,7 +364,10 @@ module.exports = async (req, res) => {
       else if (body.turn === 'whiteboard') task = 'The department head steps to the whiteboard and walks the room through the key features and the things to consider, briefly. Others react in one line each.';
       else task = `The user just said${body.target ? ` (to ${body.target})` : ''}: "${clip(body.say, 1200)}"\nRespond as the meeting would.`;
       const prodLine = body.product ? `\nSpecific software on the table: ${clip(body.product, 80)} (the user's situation: ${clip(body.status, 120) || 'not given'}). Talk about this product specifically, how it handles what matters in this category, what to verify, and fair comparisons to alternatives as examples only. No ranking, no verdict.` : '';
-      const user = `Department: ${dept}\nSoftware category: ${cat}${prodLine}\nSituation: ${clip(body.situation, 300) || 'not given'}\n\nPeople at the table:\n${seatList(seats)}${news}\n\nMeeting so far:\n${hist || '(just starting)'}\n\n${task}`;
+      const rs = (Array.isArray(body.reasons) ? body.reasons : []).map(r => clip(r, 160)).filter(Boolean).slice(0, 3);
+      const reasonLine = rs.length ? `\nThe user's top reasons for buying (use these as the meeting agenda; the CFO asks whether each is worth paying for):\n${rs.map((r, i) => `${i + 1}. ${r}`).join('\n')}` : '';
+      const decideLine = Array.isArray(body.decide) && body.decide.length ? `\nThis is a DECIDING meeting: the user does not yet know which type of software they need. The options on the table are: ${body.decide.slice(0, 4).map(o => clip(o.cat, 80)).join(', ')}. Compare which type best answers their reasons, what each costs to run, and what it takes to set up. Help the user decide; do not decide for them.` : '';
+      const user = `Department: ${dept}\nSoftware category: ${cat}${prodLine}${reasonLine}${decideLine}\nSituation: ${clip(body.situation, 300) || 'not given'}\n\nPeople at the table:\n${seatList(seats)}${news}\n\nMeeting so far:\n${hist || '(just starting)'}\n\n${task}`;
       const out = await callJSON(FAST_MODEL, MEET_SYSTEM, user, 3000);
       const valid = new Set(seats.map(s => +s.n));
       out.lines = (out.lines || []).filter(l => l && l.text && valid.has(+l.n)).slice(0, 6).map(l => ({ n: +l.n, text: clip(l.text, 1400), interrupt: !!l.interrupt }));
@@ -326,7 +378,7 @@ module.exports = async (req, res) => {
       const lim = await overLimit(req, body, 'minutes'); if (lim) { res.status(429).json({ error: lim }); return; }
       const seats = Array.isArray(body.seats) ? body.seats : [];
       const hist = (Array.isArray(body.history) ? body.history : []).slice(-60).map(h => `${h.who === 'user' ? 'USER' : 'No. ' + h.n}: ${clip(h.text, 900)}`).join('\n');
-      const out = await callJSON(MODEL, MINUTES_SYSTEM, `Department: ${dept}\nSoftware category: ${cat}${body.product ? '\nSpecific software discussed: ' + clip(body.product, 80) + ' (situation: ' + (clip(body.status, 120) || 'not given') + '). Make the minutes about this product: whiteboard rows are how it handles each key feature, pluses/minuses are about it.' : ''}\nDate: ${today()}\nPeople:\n${seatList(seats)}\n\nTranscript:\n${hist}`, 9000);
+      const out = await callJSON(MODEL, MINUTES_SYSTEM, `Department: ${dept}\nSoftware category: ${cat}${body.product ? '\nSpecific software discussed: ' + clip(body.product, 80) + ' (situation: ' + (clip(body.status, 120) || 'not given') + '). Make the minutes about this product: whiteboard rows are how it handles each key feature, pluses/minuses are about it.' : ''}${(Array.isArray(body.reasons) && body.reasons.length) ? '\nUser\'s top reasons for buying:\n' + body.reasons.slice(0, 3).map((r, i) => (i + 1) + '. ' + clip(r, 160)).join('\n') : ''}${(Array.isArray(body.decide) && body.decide.length) ? '\nDECIDING meeting. Options: ' + body.decide.slice(0, 4).map(o => clip(o.cat, 80)).join(', ') + '. Whiteboard rows: compare the options (feature = option name, does = what it does, matters = which reasons it answers, consider = cost/setup).' : ''}\nDate: ${today()}\nPeople:\n${seatList(seats)}\n\nTranscript:\n${hist}`, 9000);
       out._date = today();
       res.json(out); return;
     }
