@@ -1,13 +1,13 @@
 // Shared helpers: daily per-visitor limits and saving, using the Upstash database.
 // Files starting with "_" in the api folder are helpers, not pages, so Vercel doesn't serve this one.
 // Limits can be changed in Vercel Environment Variables (numbers per visitor per day):
-//   LIMIT_FIND (searches), LIMIT_NEEDS (top-3-reasons finder), LIMIT_FIT (your-reasons check), LIMIT_LEARN (new Just Learn write-ups), LIMIT_PRODUCT (new specific-software evaluations), LIMIT_NEWS (new news briefings), LIMIT_MEET (meeting turns),
+//   LIMIT_EXPLAIN (Explain in detail buttons), LIMIT_FIND (searches), LIMIT_NEEDS (top-3-reasons finder), LIMIT_FIT (your-reasons check), LIMIT_LEARN (new Just Learn write-ups), LIMIT_PRODUCT (new specific-software evaluations), LIMIT_NEWS (new news briefings), LIMIT_MEET (meeting turns),
 //   LIMIT_MINUTES (meeting minutes), LIMIT_ASK (follow-up questions)
 
 const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 
-const DEFAULTS = { find: 40, needs: 20, fit: 30, learn: 20, product: 20, news: 30, meet: 80, minutes: 8, ask: 25 };
+const DEFAULTS = { voice: 300, explain: 40, find: 40, needs: 20, fit: 30, learn: 20, product: 20, news: 30, meet: 80, minutes: 8, ask: 25 };
 
 async function kv(cmd) {
   if (!KV_URL || !KV_TOKEN) return null;
@@ -36,6 +36,8 @@ const MESSAGES = {
   learn: "You've reached today's limit for new Just Learn write-ups. Categories already written up still open instantly, or come back tomorrow.",
   needs: "You've reached today's limit for finding software by your reasons. Come back tomorrow, or pick a department.",
   fit: "You've reached today's limit for checking your reasons. Come back tomorrow.",
+  voice: "You've reached today's limit for spoken lines. The meeting keeps going as text.",
+  explain: "You've reached today's limit for detailed explanations. Come back tomorrow for more.",
   find: "You've reached today's limit for searches. You can still pick a department below, or come back tomorrow.",
   product: "You've reached today's limit for new software evaluations. Ones already done still open instantly, or come back tomorrow.",
   news: "You've reached today's limit for new news briefings. Come back tomorrow for more.",
